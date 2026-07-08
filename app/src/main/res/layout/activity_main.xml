@@ -1,0 +1,1187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background">
+
+    <!-- MAIN SCREEN CONTENT -->
+    <FrameLayout
+        android:id="@+id/mainScreenContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <!-- SCROLLABLE LIST & PLACEMENT -->
+        <FrameLayout
+            android:id="@+id/scrollableListContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical">
+
+                <!-- RV for Videos Grid (Single Column) -->
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/videosRecyclerView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:padding="16dp"
+                    android:clipToPadding="false"
+                    android:scrollbars="vertical" />
+
+            </LinearLayout>
+
+            <!-- STATUS MESSAGES -->
+
+            <!-- No Results Message -->
+            <TextView
+                android:id="@+id/noResultsMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:paddingHorizontal="16dp"
+                android:gravity="center"
+                android:text="No videos found"
+                android:textColor="@color/text_grey"
+                android:textSize="15sp"
+                android:visibility="gone" />
+
+            <!-- Error Message -->
+            <TextView
+                android:id="@+id/errorMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:paddingHorizontal="16dp"
+                android:gravity="center"
+                android:text="Something went wrong. Try again."
+                android:textColor="#FF4D4D"
+                android:textSize="15sp"
+                android:visibility="gone" />
+
+            <!-- Beautiful Centered Content Loading Indicator -->
+            <ProgressBar
+                android:id="@+id/mainLoadingLayout"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center"
+                android:indeterminateTint="@color/brand_red"
+                android:visibility="gone" />
+
+            <!-- SEARCH HISTORY CONTAINER -->
+            <LinearLayout
+                android:id="@+id/searchHistoryContainer"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:background="@color/background"
+                android:visibility="gone"
+                android:clickable="true"
+                android:focusable="true">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="20dp"
+                    android:paddingTop="16dp"
+                    android:paddingBottom="12dp">
+
+                    <TextView
+                        android:id="@+id/searchHistoryTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="История поиска"
+                        android:textColor="@color/brand_red"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnClearHistory"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Очистить всё"
+                        android:textColor="@color/text_grey"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="?android:attr/selectableItemBackground"
+                        android:padding="4dp" />
+                </LinearLayout>
+
+                <ScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:paddingHorizontal="16dp"
+                    android:fillViewport="true">
+
+                    <LinearLayout
+                        android:id="@+id/searchHistoryItemsContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </ScrollView>
+            </LinearLayout>
+
+        </FrameLayout>
+
+        <!-- HEADER SECTION (Lies on Top in FrameLayout) -->
+        <LinearLayout
+            android:id="@+id/headerSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="16dp"
+            android:background="@color/background"
+            android:elevation="4dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginBottom="4dp">
+
+                <TextView
+                    android:id="@+id/headerTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:text="EPORNER"
+                    android:textColor="@color/text_white"
+                    android:textSize="22sp"
+                    android:textStyle="bold"
+                    android:gravity="center" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:id="@+id/searchContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="8dp">
+
+                <!-- Input Wrapper with Relative elements -->
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="10dp">
+
+                    <EditText
+                        android:id="@+id/searchInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_search_input"
+                        android:hint="Search videos..."
+                        android:textColorHint="@color/text_muted"
+                        android:textColor="@color/text_white"
+                        android:textSize="16sp"
+                        android:paddingVertical="14dp"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="42dp"
+                        android:singleLine="true"
+                        android:imeOptions="actionSearch"
+                        android:inputType="text"
+                        android:importantForAutofill="no" />
+
+                    <TextView
+                        android:id="@+id/clearBtn"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_gravity="end|center_vertical"
+                        android:layout_marginEnd="12dp"
+                        android:background="@drawable/bg_clear_button"
+                        android:gravity="center"
+                        android:text="✕"
+                        android:textColor="@color/text_white"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        android:clickable="true"
+                        android:focusable="true"/>
+                </FrameLayout>
+
+                <ImageButton
+                    android:id="@+id/searchBtn"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_search_button"
+                    android:src="@drawable/ic_search"
+                    android:scaleType="center"
+                    android:tint="@color/text_white"
+                    android:contentDescription="Search" />
+
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- FAVORITES SCREEN CONTENT -->
+        <FrameLayout
+            android:id="@+id/favoritesContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/background"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/favoritesRecyclerView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:padding="16dp"
+                    android:clipToPadding="false"
+                    android:scrollbars="vertical" />
+            </LinearLayout>
+
+            <!-- Favorites Loading Indicator -->
+            <ProgressBar
+                android:id="@+id/favoritesLoadingLayout"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center"
+                android:indeterminateTint="@color/brand_red"
+                android:visibility="gone" />
+
+            <!-- No Favorites Message -->
+            <TextView
+                android:id="@+id/noFavoritesMessage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:paddingHorizontal="16dp"
+                android:gravity="center"
+                android:text="В избранном пока ничего нет"
+                android:textColor="@color/text_white"
+                android:textSize="15sp" />
+        </FrameLayout>
+
+        <!-- ABOUT SCREEN CONTENT -->
+        <ScrollView
+            android:id="@+id/aboutContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/background"
+            android:visibility="gone"
+            android:scrollbars="none"
+            android:clipToPadding="false"
+            android:clickable="true"
+            android:focusable="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="24dp">
+
+                <TextView
+                    android:id="@+id/aboutInfoHeader"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="О приложении"
+                    android:textColor="@color/brand_red"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dp"/>
+
+                <TextView
+                    android:id="@+id/aboutInfoText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Данное приложение предоставляет удобный поиск и просмотр легального взрослого контента с платформы EPORNER. Приложение поддерживает плавный полноэкранный плеер, сохранение видео в избранное, гибкую настройку тем и языков интерфейса.\n\nРазработано с акцентом на дизайн, быстродействие и конфиденциальность пользователя."
+                    android:textColor="@color/text_white"
+                    android:lineSpacingMultiplier="1.2"
+                    android:textSize="14sp" />
+                
+                <TextView
+                    android:id="@+id/aboutDisclaimerHeader"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Отказ от ответственности"
+                    android:textColor="@color/brand_red"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:layout_marginTop="24dp"
+                    android:layout_marginBottom="8dp"/>
+
+                <TextView
+                    android:id="@+id/aboutDisclaimerText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Все видео материалы предоставлены платформой EPORNER через открытый API. Приложение не хранит, не хостит и не передает защищенные авторским правом материалы. Пользователи должны соблюдать местное законодательство относительно доступа к совершеннолетнему контенту (18+)."
+                    android:textColor="@color/text_grey"
+                    android:lineSpacingMultiplier="1.2"
+                    android:textSize="12sp" />
+
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- SETTINGS SCREEN CONTENT -->
+        <ScrollView
+            android:id="@+id/settingsContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/background"
+            android:visibility="gone"
+            android:scrollbars="none"
+            android:clipToPadding="false"
+            android:clickable="true"
+            android:focusable="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="24dp">
+
+                <!-- Clickable Language Row standard for Android apps -->
+                <LinearLayout
+                    android:id="@+id/languageSettingRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="@drawable/bg_language_item_unselected"
+                    android:backgroundTint="@color/card_background"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?android:attr/selectableItemBackground"
+                    android:layout_marginBottom="16dp">
+
+                    <TextView
+                        android:id="@+id/settingsLanguageHeader"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Язык интерфейса"
+                        android:textColor="@color/text_white"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/settingsCurrentLanguageText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Russian"
+                        android:textColor="@color/text_grey"
+                        android:textSize="14sp"
+                        android:layout_marginEnd="8dp"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="@color/text_grey"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- LANGUAGE SELECTION SCREEN CONTENT -->
+        <LinearLayout
+            android:id="@+id/languageSelectionScreenContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/background"
+            android:orientation="vertical"
+            android:clickable="true"
+            android:focusable="true"
+            android:visibility="gone">
+
+            <!-- Language Selection Header -->
+            <LinearLayout
+                android:id="@+id/languageHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="16dp">
+
+                <ImageButton
+                    android:id="@+id/btnLanguageSelectionBack"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_back_arrow"
+                    android:scaleType="center"
+                    android:tint="@color/text_white"
+                    android:contentDescription="Назад" />
+
+                <TextView
+                    android:id="@+id/languageSelectionScreenTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Язык приложения"
+                    android:textColor="@color/text_white"
+                    android:textSize="22sp"
+                    android:textStyle="bold"
+                    android:gravity="center"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:layout_marginHorizontal="12dp" />
+
+                <!-- Spacer element to equalize the header layout -->
+                <View
+                    android:layout_width="48dp"
+                    android:layout_height="48dp" />
+            </LinearLayout>
+
+            <!-- Scrollable Language Body -->
+            <ScrollView
+                android:id="@+id/languageSelectionScrollView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="24dp"
+                android:clipToPadding="false"
+                android:scrollbars="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <!-- Premium Custom Language Selector -->
+                    <LinearLayout
+                        android:id="@+id/separateLanguageSelectorContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <!-- System Default Row -->
+                        <LinearLayout
+                            android:id="@+id/sepLangItemSystem"
+                            android:layout_width="match_parent"
+                            android:layout_height="64dp"
+                            android:layout_marginBottom="10dp"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="16dp"
+                            android:background="@drawable/bg_language_item_unselected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:backgroundTint="@color/card_background"
+                            android:foreground="?android:attr/selectableItemBackground">
+
+                            <TextView
+                                android:id="@+id/sepLangTextSystem"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Системный"
+                                android:textColor="@color/text_white"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/sepLangCheckSystem"
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                android:text="✓"
+                                android:textSize="20sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/brand_red"
+                                android:gravity="center"
+                                android:visibility="gone" />
+                        </LinearLayout>
+
+                        <!-- English Row -->
+                        <LinearLayout
+                            android:id="@+id/sepLangItemEnglish"
+                            android:layout_width="match_parent"
+                            android:layout_height="64dp"
+                            android:layout_marginBottom="10dp"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="16dp"
+                            android:background="@drawable/bg_language_item_unselected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:backgroundTint="@color/card_background"
+                            android:foreground="?android:attr/selectableItemBackground">
+
+                            <TextView
+                                android:id="@+id/sepLangTextEnglish"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="English"
+                                android:textColor="@color/text_white"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/sepLangCheckEnglish"
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                android:text="✓"
+                                android:textSize="20sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/brand_red"
+                                android:gravity="center"
+                                android:visibility="gone" />
+                        </LinearLayout>
+
+                        <!-- Russian Row -->
+                        <LinearLayout
+                            android:id="@+id/sepLangItemRussian"
+                            android:layout_width="match_parent"
+                            android:layout_height="64dp"
+                            android:layout_marginBottom="10dp"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="16dp"
+                            android:background="@drawable/bg_language_item_unselected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:backgroundTint="@color/card_background"
+                            android:foreground="?android:attr/selectableItemBackground">
+
+                            <TextView
+                                android:id="@+id/sepLangTextRussian"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Русский"
+                                android:textColor="@color/text_white"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/sepLangCheckRussian"
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                android:text="✓"
+                                android:textSize="20sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/brand_red"
+                                android:gravity="center"
+                                android:visibility="gone" />
+                        </LinearLayout>
+
+                        <!-- Ukrainian Row -->
+                        <LinearLayout
+                            android:id="@+id/sepLangItemUkrainian"
+                            android:layout_width="match_parent"
+                            android:layout_height="64dp"
+                            android:layout_marginBottom="10dp"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="16dp"
+                            android:background="@drawable/bg_language_item_unselected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:backgroundTint="@color/card_background"
+                            android:foreground="?android:attr/selectableItemBackground">
+
+                            <TextView
+                                android:id="@+id/sepLangTextUkrainian"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Українська"
+                                android:textColor="@color/text_white"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/sepLangCheckUkrainian"
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                android:text="✓"
+                                android:textSize="20sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/brand_red"
+                                android:gravity="center"
+                                android:visibility="gone" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                </LinearLayout>
+            </ScrollView>
+        </LinearLayout>
+
+        <!-- SCROLL TO TOP BUTTON -->
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/btnScrollToTop"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="80dp"
+            android:src="@drawable/ic_back_arrow"
+            android:rotation="90"
+            app:backgroundTint="@color/brand_red"
+            app:tint="@color/white"
+            android:visibility="gone"
+            app:fabSize="normal"
+            android:contentDescription="Наверх" />
+
+        <!-- TELEGRAM BOT LINK BUTTON -->
+        <LinearLayout
+            android:id="@+id/btnTelegramSearch"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/bg_telegram_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:gravity="center_vertical|center_horizontal"
+            android:paddingHorizontal="16dp"
+            android:visibility="gone"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="JISOU - telegram search engine"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- CHINESE SEARCH CHAT BUTTON -->
+        <LinearLayout
+            android:id="@+id/btnChineseSearchChat"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="16dp"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/bg_telegram_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:gravity="center_vertical|center_horizontal"
+            android:paddingHorizontal="16dp"
+            android:visibility="gone"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Chinese search chat"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- BOTTOM NAVIGATION BAR -->
+        <LinearLayout
+            android:id="@+id/bottomNavBar"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_gravity="bottom"
+            android:orientation="horizontal"
+            android:background="@color/black"
+            android:elevation="8dp"
+            android:gravity="center_vertical">
+
+            <!-- Home Tab -->
+            <LinearLayout
+                android:id="@+id/tabHome"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true">
+                <ImageView
+                    android:id="@+id/ivTabHome"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_home"
+                    app:tint="@color/brand_red"/>
+                <TextView
+                    android:id="@+id/tvTabHome"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Главная"
+                    android:textColor="@color/brand_red"
+                    android:textSize="11sp"
+                    android:layout_marginTop="2dp"/>
+            </LinearLayout>
+
+            <!-- Favorites Tab -->
+            <LinearLayout
+                android:id="@+id/tabFavorites"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true">
+                <ImageView
+                    android:id="@+id/ivTabFavorites"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_heart"
+                    app:tint="@color/text_grey"/>
+                <TextView
+                    android:id="@+id/tvTabFavorites"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Избранное"
+                    android:textColor="@color/text_grey"
+                    android:textSize="11sp"
+                    android:layout_marginTop="2dp"/>
+            </LinearLayout>
+
+            <!-- About Tab -->
+            <LinearLayout
+                android:id="@+id/tabAbout"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true">
+                <ImageView
+                    android:id="@+id/ivTabAbout"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_info"
+                    app:tint="@color/text_grey"/>
+                <TextView
+                    android:id="@+id/tvTabAbout"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="О нас"
+                    android:textColor="@color/text_grey"
+                    android:textSize="11sp"
+                    android:layout_marginTop="2dp"/>
+            </LinearLayout>
+
+            <!-- Settings Tab -->
+            <LinearLayout
+                android:id="@+id/tabSettings"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true">
+                <ImageView
+                    android:id="@+id/ivTabSettings"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_settings"
+                    app:tint="@color/text_grey"/>
+                <TextView
+                    android:id="@+id/tvTabSettings"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Настройки"
+                    android:textColor="@color/text_grey"
+                    android:textSize="11sp"
+                    android:layout_marginTop="2dp"/>
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </FrameLayout>
+
+    <!-- FULL SCREEN MODAL OVERLAY PLAYER -->
+    <LinearLayout
+        android:id="@+id/modalOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/black"
+        android:orientation="vertical"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <!-- Modal Header -->
+        <LinearLayout
+            android:id="@+id/modalHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="16dp">
+
+            <ImageButton
+                android:id="@+id/modalBack"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_back_arrow"
+                android:scaleType="center"
+                android:tint="@color/text_white"
+                android:contentDescription="Back" />
+
+            <TextView
+                android:id="@+id/modalHeaderTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="EPORNER"
+                android:textColor="@color/text_white"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:layout_marginHorizontal="12dp" />
+
+            <!-- Spacer element to equalize the header layout -->
+            <View
+                android:layout_width="48dp"
+                android:layout_height="48dp" />
+        </LinearLayout>
+
+        <!-- Scrollable Modal Body -->
+        <ScrollView
+            android:id="@+id/modalScrollView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:scrollbars="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Player Card -->
+                <androidx.cardview.widget.CardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:cardCornerRadius="0dp"
+                    app:cardBackgroundColor="@color/card_background"
+                    app:cardElevation="0dp"
+                    android:layout_marginBottom="12dp">
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <!-- For 16:9 ratio -->
+                        <com.offpolice.eporner.AspectFrameLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:aspectRatio="1.7778">
+
+                            <WebView
+                                android:id="@+id/modalWebView"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:background="@color/black" />
+
+                            <androidx.media3.ui.PlayerView
+                                android:id="@+id/modalPlayerView"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:background="@color/black"
+                                android:visibility="gone"
+                                app:use_controller="true"
+                                app:show_fastforward_button="false"
+                                app:show_rewind_button="false"
+                                app:show_buffering="always"
+                                app:resize_mode="fit">
+
+                                <!-- Left double tap overlay -->
+                                <LinearLayout
+                                    android:id="@+id/seekLeftOverlay"
+                                    android:layout_width="100dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_gravity="start"
+                                    android:background="@drawable/bg_seek_left"
+                                    android:gravity="center"
+                                    android:orientation="vertical"
+                                    android:clickable="false"
+                                    android:focusable="false"
+                                    android:visibility="gone">
+                                    <ImageView
+                                        android:layout_width="32dp"
+                                        android:layout_height="32dp"
+                                        android:src="@drawable/ic_seek_back"
+                                        android:clickable="false"
+                                        android:focusable="false"
+                                        app:tint="@color/white" />
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:id="@+id/seekLeftText"
+                                         android:text="-10 сек"
+                                        android:textColor="@color/white"
+                                        android:textSize="12sp"
+                                        android:textStyle="bold"
+                                        android:clickable="false"
+                                        android:focusable="false" />
+                                </LinearLayout>
+
+                                <!-- Right double tap overlay -->
+                                <LinearLayout
+                                    android:id="@+id/seekRightOverlay"
+                                    android:layout_width="100dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_gravity="end"
+                                    android:background="@drawable/bg_seek_right"
+                                    android:gravity="center"
+                                    android:orientation="vertical"
+                                    android:clickable="false"
+                                    android:focusable="false"
+                                    android:visibility="gone">
+                                    <ImageView
+                                        android:layout_width="32dp"
+                                        android:layout_height="32dp"
+                                        android:src="@drawable/ic_seek_forward"
+                                        android:clickable="false"
+                                        android:focusable="false"
+                                        app:tint="@color/white" />
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:id="@+id/seekRightText"
+                                         android:text="+10 сек"
+                                        android:textColor="@color/white"
+                                        android:textSize="12sp"
+                                        android:textStyle="bold"
+                                        android:clickable="false"
+                                        android:focusable="false" />
+                                </LinearLayout>
+
+                            </androidx.media3.ui.PlayerView>
+
+                            <!-- Resolving link overlay -->
+                            <LinearLayout
+                                android:id="@+id/playerLoadingLayout"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:background="#E6000000"
+                                android:orientation="vertical"
+                                android:gravity="center"
+                                android:visibility="gone">
+
+                                <ProgressBar
+                                    android:layout_width="36dp"
+                                    android:layout_height="36dp"
+                                    android:indeterminateTint="@color/brand_red" />
+                            </LinearLayout>
+
+                        </com.offpolice.eporner.AspectFrameLayout>
+
+                    </FrameLayout>
+
+                </androidx.cardview.widget.CardView>
+
+                <!-- Title Card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/bg_video_card"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:id="@+id/modalTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        tools:text="Video title description goes here representation"
+                        android:textColor="@color/text_white"
+                        android:textSize="14sp"
+                        android:textStyle="normal"
+                        android:lineSpacingMultiplier="1.2" />
+
+                    <Button
+                        android:id="@+id/btnToggleFavorite"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_search_button"
+                        app:backgroundTint="@null"
+                        android:text="Добавить в избранное"
+                        android:textColor="@color/text_white"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:paddingVertical="10dp"
+                        android:textAllCaps="false"
+                        style="?android:attr/borderlessButtonStyle" />
+
+                    <Button
+                        android:id="@+id/copyLinksBtn"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_search_button"
+                        app:backgroundTint="@null"
+                        android:text="Скопировать ссылки"
+                        android:textColor="@color/text_white"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:paddingVertical="10dp"
+                        android:textAllCaps="false"
+                        style="?android:attr/borderlessButtonStyle" />
+
+                    <!-- Bottom Buttons in modal: JISOU and Chinese Search Chat -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <!-- JISOU Button -->
+                        <Button
+                            android:id="@+id/btnModalTelegramSearch"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/bg_telegram_button"
+                            app:backgroundTint="@null"
+                            android:text="JISOU"
+                            android:textColor="@color/white"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:paddingVertical="10dp"
+                            android:textAllCaps="false"
+                            style="?android:attr/borderlessButtonStyle" />
+
+                        <!-- Chinese Search Chat Button -->
+                        <Button
+                            android:id="@+id/btnModalChineseSearchChat"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="6dp"
+                            android:background="@drawable/bg_telegram_button"
+                            app:backgroundTint="@null"
+                            android:text="Chinese search chat"
+                            android:textColor="@color/white"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:paddingVertical="10dp"
+                            android:textAllCaps="false"
+                            style="?android:attr/borderlessButtonStyle" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+        </ScrollView>
+
+    </LinearLayout>
+
+    <!-- TOP FLOATING POPUP BANNER (Saves space, elegant sliding) -->
+    <androidx.cardview.widget.CardView
+        android:id="@+id/floatingPopupBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="140dp"
+        android:layout_marginHorizontal="20dp"
+        app:cardCornerRadius="12dp"
+        app:cardBackgroundColor="#F21A1A1A"
+        app:cardElevation="24dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="14dp">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_search"
+                app:tint="@color/brand_red"/>
+
+            <TextView
+                android:id="@+id/floatingPopupText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:textColor="@color/text_white"
+                android:textSize="14sp"
+                android:fontFamily="sans-serif-medium"
+                android:lineSpacingMultiplier="1.1" />
+
+        </LinearLayout>
+    </androidx.cardview.widget.CardView>
+
+    <!-- SPLASH CONTAINER AND ANIMATION LAYER -->
+    <RelativeLayout
+        android:id="@+id/splashContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#000000"
+        android:clickable="true"
+        android:focusable="true"
+        android:elevation="99dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerInParent="true"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <!-- EPORNER Netflix Style Logo -->
+            <TextView
+                android:id="@+id/splashLogoText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="EPORNER"
+                android:textColor="#E50914"
+                android:textSize="48sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.1"/>
+
+            <!-- Unofficial application subtitle -->
+            <TextView
+                android:id="@+id/splashSubtitleText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Unofficial application"
+                android:textColor="#8C8C8C"
+                android:textSize="14sp"
+                android:letterSpacing="0.2"/>
+
+        </LinearLayout>
+
+    </RelativeLayout>
+
+</FrameLayout>

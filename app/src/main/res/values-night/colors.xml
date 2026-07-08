@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="background">#000000</color>
+    <color name="card_background">#111111</color>
+    <color name="input_background">#1A1A1A</color>
+    <color name="brand_red">#E50914</color>
+    <color name="brand_red_pressed">#B20710</color>
+    <color name="text_white">#FFFFFF</color>
+    <color name="text_grey">#AAAAAA</color>
+    <color name="text_muted">#888888</color>
+    <color name="divider">#1AFFFFFF</color>
+    <color name="border">#0DFFFFFF</color>
+    <color name="clear_btn_bg">#444444</color>
+    <color name="clear_btn_bg_pressed">#666666</color>
+</resources>
