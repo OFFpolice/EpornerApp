@@ -18,6 +18,9 @@ import android.graphics.Color
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import android.app.DownloadManager
+import android.net.Uri
+import android.os.Environment
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -32,6 +35,7 @@ import com.offpolice.eporner.network.EpornerClient
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import coil.load
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.chaquo.python.Python
@@ -48,6 +52,10 @@ import android.content.res.Configuration
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.ImageView
+import android.media.AudioManager
+import android.view.WindowManager
+import android.provider.Settings
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.os.Build
@@ -70,10 +78,57 @@ class MainActivity : AppCompatActivity() {
             .build()
     }
 
+    data class CategoryItem(
+        val id: String,
+        val titleEn: String,
+        val titleRu: String,
+        val queryKeyword: String,
+        val orderParam: String = "top-weekly"
+    )
+
+    private val siteCategories = listOf(
+        CategoryItem("recommendations", "Recommended", "Рекомендации", "all", "top-weekly"),
+        CategoryItem("popular", "Popular", "Популярное", "all", "top-monthly"),
+        CategoryItem("latest", "Latest", "Свежее", "all", "latest"),
+        CategoryItem("top_rated", "Top Rated", "Лучшее", "all", "top-rated"),
+        CategoryItem("4k", "4K Ultra HD", "4K Ultra HD", "4k"),
+        CategoryItem("hd", "1080p HD", "1080p HD", "hd"),
+        CategoryItem("amateur", "Amateur", "Любительское", "amateur"),
+        CategoryItem("asian", "Asian", "Азиатское", "asian"),
+        CategoryItem("japanese", "Japanese", "Японское", "japanese"),
+        CategoryItem("anal", "Anal", "Анал", "anal"),
+        CategoryItem("blowjob", "Blowjob", "Миннет", "blowjob"),
+        CategoryItem("big_tits", "Big Tits", "Большие груди", "big tits"),
+        CategoryItem("blonde", "Blonde", "Блондинки", "blonde"),
+        CategoryItem("brunette", "Brunette", "Брюнетки", "brunette"),
+        CategoryItem("ebony", "Ebony", "Мулатки", "ebony"),
+        CategoryItem("hardcore", "Hardcore", "Хардкор", "hardcore"),
+        CategoryItem("hentai", "Hentai", "Хентай", "hentai"),
+        CategoryItem("latina", "Latina", "Латино", "latina"),
+        CategoryItem("lesbian", "Lesbian", "Лесби", "lesbian"),
+        CategoryItem("milf", "MILF", "Милфы", "milf"),
+        CategoryItem("pornstar", "Pornstar", "Порнозвезды", "pornstar"),
+        CategoryItem("pov", "POV", "POV", "pov"),
+        CategoryItem("reality", "Reality", "Реалити", "reality"),
+        CategoryItem("solo", "Solo", "Соло", "solo"),
+        CategoryItem("teen", "Teen", "Молодые", "teen"),
+        CategoryItem("vr", "VR", "VR", "vr"),
+        CategoryItem("group", "Group", "Групповое", "group"),
+        CategoryItem("threesome", "Threesome", "Тройничок", "threesome"),
+        CategoryItem("feet", "Feet", "Футфетиш", "feet"),
+        CategoryItem("creampie", "Creampie", "Кремпай", "creampie"),
+        CategoryItem("squirt", "Squirt", "Сквирт", "squirt"),
+        CategoryItem("cumshot", "Cumshot", "Концовка", "cumshot")
+    )
+
+    private var selectedCategory: CategoryItem = siteCategories[0]
+
     private var currentQuery: String = ""
     private var currentPage: Int = 1
     private var isLoading: Boolean = false
     private var reachedEnd: Boolean = false
+    private var recommendationCycleIndex: Int = 0
+    private var searchCycleIndex: Int = 0
 
     private var activeVideo: com.offpolice.eporner.model.Video? = null
     private var exoPlayer: ExoPlayer? = null
@@ -89,6 +144,18 @@ class MainActivity : AppCompatActivity() {
     private var seekResetRunnable: Runnable? = null
     private var singleTapRunnable: Runnable? = null
 
+    private var isPlayerLocked = false
+    private val lockHideHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var lockHideRunnable: Runnable? = null
+
+    private var isGestureDragging = false
+    private var dragMode = 0 // 0: NONE, 1: BRIGHTNESS, 2: VOLUME
+    private var startTouchX = 0f
+    private var startTouchY = 0f
+    private var initialGestureValue = 0f
+    private val feedbackHideHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var feedbackHideRunnable: Runnable? = null
+
     private val backPressedCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
             if (binding.splashContainer.visibility == View.VISIBLE) {
@@ -96,7 +163,13 @@ class MainActivity : AppCompatActivity() {
             } else if (binding.languageSelectionScreenContainer.visibility == View.VISIBLE) {
                 closeLanguageSelection()
             } else if (binding.modalOverlay.visibility == View.VISIBLE) {
-                closePlayer()
+                if (isPlayerLocked) {
+                    scheduleHideLockButton()
+                    val resolvedCode = getResolvedLangCode()
+                    Toast.makeText(this@MainActivity, getLocalizedText("player_screen_locked", resolvedCode), Toast.LENGTH_SHORT).show()
+                } else {
+                    closePlayer()
+                }
             } else if (binding.searchHistoryContainer.visibility == View.VISIBLE) {
                 hideSearchHistory()
             } else if (getSavedTab() != "home") {
@@ -126,14 +199,26 @@ class MainActivity : AppCompatActivity() {
         )
         super.onCreate(savedInstanceState)
         
-        // Ensure WebView wasm cache directory exists to prevent Chromium opendir error logs
+        // Ensure WebView cache directories exist with proper read, write, and execute permissions to prevent Chromium opendir and accessibility errors
         try {
-            val wasmDir = File(cacheDir, "WebView/Default/HTTP Cache/Code Cache/wasm")
-            if (!wasmDir.exists()) {
-                wasmDir.mkdirs()
+            val webViewCacheDir = File(cacheDir, "WebView")
+            val defaultDir = File(webViewCacheDir, "Default")
+            val httpCacheDir = File(defaultDir, "HTTP Cache")
+            val codeCacheDir = File(httpCacheDir, "Code Cache")
+            val wasmDir = File(codeCacheDir, "wasm")
+            val jsDir = File(codeCacheDir, "js")
+            
+            val dirs = listOf(webViewCacheDir, defaultDir, httpCacheDir, codeCacheDir, wasmDir, jsDir)
+            for (dir in dirs) {
+                if (!dir.exists()) {
+                    dir.mkdirs()
+                }
+                dir.setReadable(true, false)
+                dir.setWritable(true, false)
+                dir.setExecutable(true, false)
             }
         } catch (e: Exception) {
-            Log.e("MainActivity", "Failed to pre-create WebView wasm directory", e)
+            Log.e("MainActivity", "Failed to pre-create WebView cache directories", e)
         }
 
         // Initialize View Binding
@@ -174,6 +259,9 @@ class MainActivity : AppCompatActivity() {
         // Setup preferences listeners (languages and themes)
         setupSettingsListeners()
 
+        // Setup click listeners for link buttons under the About screen
+        setupAboutLinksClickListeners()
+
         // Setup Scroll To Top Listener
         binding.btnScrollToTop.setOnClickListener {
             scrollToTop()
@@ -187,7 +275,7 @@ class MainActivity : AppCompatActivity() {
                 val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/jisou?start=a_1741564693"))
                 startActivity(intent)
             } catch (e: Exception) {
-                android.widget.Toast.makeText(this, "Could not open link", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(this, getLocalizedText("could_not_open_link", getResolvedLangCode()), android.widget.Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -199,7 +287,7 @@ class MainActivity : AppCompatActivity() {
                 val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/ChineseSearchChat"))
                 startActivity(intent)
             } catch (e: Exception) {
-                android.widget.Toast.makeText(this, "Could not open link", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(this, getLocalizedText("could_not_open_link", getResolvedLangCode()), android.widget.Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -231,17 +319,37 @@ class MainActivity : AppCompatActivity() {
                 binding.headerSection.paddingBottom
             )
 
-            binding.bottomNavBar.setPadding(
-                binding.bottomNavBar.paddingLeft,
-                binding.bottomNavBar.paddingTop,
-                binding.bottomNavBar.paddingRight,
-                systemBars.bottom
-            )
+            val bottomMarginDp = dpToPx(6) + (systemBars.bottom / 3)
+
+            val navBarParams = binding.bottomNavBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams
+            if (navBarParams != null) {
+                navBarParams.bottomMargin = bottomMarginDp
+                binding.bottomNavBar.layoutParams = navBarParams
+            }
+
+            val tgParams = binding.btnTelegramSearch.layoutParams as? android.view.ViewGroup.MarginLayoutParams
+            if (tgParams != null) {
+                tgParams.bottomMargin = bottomMarginDp
+                binding.btnTelegramSearch.layoutParams = tgParams
+            }
+
+            val cnParams = binding.btnChineseSearchChat.layoutParams as? android.view.ViewGroup.MarginLayoutParams
+            if (cnParams != null) {
+                cnParams.bottomMargin = bottomMarginDp
+                binding.btnChineseSearchChat.layoutParams = cnParams
+            }
+
+            val scrollParams = binding.btnScrollToTop.layoutParams as? android.view.ViewGroup.MarginLayoutParams
+            if (scrollParams != null) {
+                scrollParams.bottomMargin = bottomMarginDp + dpToPx(64)
+                binding.btnScrollToTop.layoutParams = scrollParams
+            }
 
             binding.headerSection.post {
                 if (isDestroyed || isFinishing) return@post
                 val headerHeight = binding.headerSection.height
-                val bottomHeight = binding.bottomNavBar.height
+                val bottomMargin = (binding.bottomNavBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin ?: dpToPx(16)
+                val bottomHeight = binding.bottomNavBar.height + bottomMargin + dpToPx(8)
 
                 binding.videosRecyclerView.setPadding(
                     binding.videosRecyclerView.paddingLeft,
@@ -258,14 +366,6 @@ class MainActivity : AppCompatActivity() {
                     bottomHeight
                 )
                 binding.favoritesRecyclerView.clipToPadding = false
-
-                binding.aboutContainer.setPadding(
-                    binding.aboutContainer.paddingLeft,
-                    headerHeight,
-                    binding.aboutContainer.paddingRight,
-                    bottomHeight
-                )
-                binding.aboutContainer.clipToPadding = false
 
                 binding.settingsContainer.setPadding(
                     binding.settingsContainer.paddingLeft,
@@ -425,7 +525,7 @@ class MainActivity : AppCompatActivity() {
                         showHeader()
                     }
 
-                    if (isLoading || reachedEnd || currentQuery.isEmpty()) return
+                    if (isLoading || reachedEnd) return
 
                     val totalItemCount = layoutManager.itemCount
                     val lastVisibleItemPosition = layoutManager.findLastVisibleItemPosition()
@@ -471,21 +571,7 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
-        // Initialize scroll change listeners for simple container ScrollViews
-        binding.aboutContainer.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
-            val dy = scrollY - oldScrollY
-            if (getSavedTab() == "about") {
-                updateScrollToTopButtonVisibility(scrollY)
-            }
-            if (scrollY == 0) {
-                showHeader()
-            } else if (dy > 15) {
-                hideHeader()
-            } else if (dy < -15) {
-                showHeader()
-            }
-        }
-
+        // Initialize scroll change listener for settings container ScrollView
         binding.settingsContainer.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
             val dy = scrollY - oldScrollY
             if (getSavedTab() == "settings") {
@@ -539,12 +625,12 @@ class MainActivity : AppCompatActivity() {
                     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     val clip = ClipData.newPlainText("Video Link", pageLink)
                     clipboard.setPrimaryClip(clip)
-                    Toast.makeText(this, "Ссылка скопирована в буфер обмена!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getLocalizedText("link_copied", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(this, "Ссылка не найдена", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getLocalizedText("link_not_found", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
                 }
             } else {
-                Toast.makeText(this, "Видео не выбрано", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getLocalizedText("video_not_selected", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -553,7 +639,7 @@ class MainActivity : AppCompatActivity() {
                 val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/jisou?start=a_1741564693"))
                 startActivity(intent)
             } catch (e: Exception) {
-                Toast.makeText(this, "Could not open link", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getLocalizedText("could_not_open_link", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -562,8 +648,68 @@ class MainActivity : AppCompatActivity() {
                 val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/ChineseSearchChat"))
                 startActivity(intent)
             } catch (e: Exception) {
-                Toast.makeText(this, "Could not open link", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getLocalizedText("could_not_open_link", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
             }
+        }
+
+        binding.btnModalDownloadVideo.setOnClickListener {
+            val video = activeVideo
+            if (video == null) {
+                Toast.makeText(this, getLocalizedText("video_not_selected", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            
+            if (activeVideoQualities.isEmpty()) {
+                Toast.makeText(this, getLocalizedText("quality_unavailable", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            
+            val sortedQualities = activeVideoQualities.keys.sortedWith(Comparator { q1, q2 ->
+                val h1 = q1.replace("p", "").toIntOrNull() ?: 0
+                val h2 = q2.replace("p", "").toIntOrNull() ?: 0
+                h1.compareTo(h2)
+            }).reversed()
+            
+            val qualityArray = sortedQualities.toTypedArray()
+            
+            android.app.AlertDialog.Builder(this)
+                .setTitle(getLocalizedText("select_quality_title", getResolvedLangCode()))
+                .setItems(qualityArray) { dialog, which ->
+                    val selected = qualityArray[which]
+                    val url = activeVideoQualities[selected]
+                    if (!url.isNullOrEmpty()) {
+                        val rawTitle = video.getFormattedTitle()
+                        val sanitized = sanitizeFilename(rawTitle)
+                        val fileName = if (sanitized.isNotEmpty()) "$sanitized.mp4" else "video_$selected.mp4"
+                        
+                        downloadFile(url, "video", fileName)
+                    } else {
+                        Toast.makeText(this, getLocalizedText("link_not_found", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
+                    }
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+
+        binding.btnModalDownloadCover.setOnClickListener {
+            val video = activeVideo
+            if (video == null) {
+                Toast.makeText(this, getLocalizedText("video_not_selected", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            
+            val thumbSrc = video.thumbs?.firstOrNull()?.src
+            if (thumbSrc.isNullOrEmpty()) {
+                Toast.makeText(this, getLocalizedText("cover_unavailable", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            
+            val extension = if (thumbSrc.contains(".png", ignoreCase = true)) "png" else "jpg"
+            val rawTitle = video.getFormattedTitle()
+            val sanitized = sanitizeFilename(rawTitle)
+            val fileName = if (sanitized.isNotEmpty()) "$sanitized.$extension" else "cover.$extension"
+            
+            downloadFile(thumbSrc, "image", fileName)
         }
 
         // Show search history list on search input focus or click
@@ -614,6 +760,74 @@ class MainActivity : AppCompatActivity() {
         bannerHandler.postDelayed(dismissBannerRunnable!!, 3500)
     }
 
+    private fun recordUserPreference(text: String, weight: Int) {
+        if (text.isBlank()) return
+        val stopWords = setOf(
+            "video", "eporner", "hd", "4k", "full", "free", "the", "and", "a", "an",
+            "for", "with", "is", "in", "on", "at", "to", "from", "by", "of", "or",
+            "com", "www", "http", "https", "1080p", "720p", "mp4", "best", "new", "top",
+            "latest", "watch", "online", "porno", "porn", "xxx", "videos"
+        )
+        val tokens = text.lowercase(java.util.Locale.ROOT)
+            .replace(Regex("[^a-z0-9\\s]"), " ")
+            .split(Regex("\\s+"))
+            .filter { it.length >= 3 && !stopWords.contains(it) && it.toIntOrNull() == null }
+
+        if (tokens.isEmpty()) return
+
+        val prefs = getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE)
+        val json = prefs.getString("user_pref_scores", null)
+        val scoreMap = mutableMapOf<String, Int>()
+
+        if (!json.isNullOrEmpty()) {
+            try {
+                val type = com.squareup.moshi.Types.newParameterizedType(Map::class.java, String::class.java, java.lang.Integer::class.java)
+                val adapter = moshiLocal.adapter<Map<String, Int>>(type)
+                adapter.fromJson(json)?.let { scoreMap.putAll(it) }
+            } catch (_: Exception) {}
+        }
+
+        for (token in tokens) {
+            val current = scoreMap[token] ?: 0
+            scoreMap[token] = current + weight
+        }
+
+        try {
+            val type = com.squareup.moshi.Types.newParameterizedType(Map::class.java, String::class.java, java.lang.Integer::class.java)
+            val adapter = moshiLocal.adapter<Map<String, Int>>(type)
+            val updatedJson = adapter.toJson(scoreMap)
+            prefs.edit().putString("user_pref_scores", updatedJson).apply()
+        } catch (_: Exception) {}
+    }
+
+    private fun getTopUserPreferences(): List<String> {
+        val prefs = getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE)
+        val json = prefs.getString("user_pref_scores", null)
+        val defaultKeywords = listOf(
+            "popular", "top-weekly", "amateur", "asian", "hd", "4k",
+            "milf", "blonde", "lesbian", "hardcore", "teen", "pov", "reality"
+        )
+
+        if (json.isNullOrEmpty()) {
+            return defaultKeywords
+        }
+
+        return try {
+            val type = com.squareup.moshi.Types.newParameterizedType(Map::class.java, String::class.java, java.lang.Integer::class.java)
+            val adapter = moshiLocal.adapter<Map<String, Int>>(type)
+            val scoreMap = adapter.fromJson(json) ?: emptyMap()
+
+            val sorted = scoreMap.entries.sortedByDescending { it.value }.map { it.key }
+            if (sorted.isEmpty()) {
+                defaultKeywords
+            } else {
+                (sorted + defaultKeywords).distinct().take(12)
+            }
+        } catch (_: Exception) {
+            defaultKeywords
+        }
+    }
+
     private fun performSearch() {
         val query = binding.searchInput.text.toString().trim()
         hideAllStatusMessages()
@@ -625,27 +839,27 @@ class MainActivity : AppCompatActivity() {
         imm?.hideSoftInputFromWindow(binding.searchInput.windowToken, 0)
 
         if (query.isEmpty()) {
-            val resolvedCode = getResolvedLangCode()
-            showFloatingPopupBanner(getLocalizedText("enter_query", resolvedCode))
-            videoAdapter.clear()
             currentQuery = ""
-            currentPage = 1
-            reachedEnd = false
+            selectedCategory = siteCategories.first { it.id == "recommendations" }
+            loadVideos(isNewSearch = true)
             return
         }
 
         saveSearchQuery(query)
+        recordUserPreference(query, 4)
         currentQuery = query
+        selectedCategory = siteCategories.firstOrNull { it.queryKeyword.equals(query, ignoreCase = true) }
+            ?: CategoryItem("custom", query, query, query, "top-weekly")
         loadVideos(isNewSearch = true)
     }
 
     private fun loadVideos(isNewSearch: Boolean) {
         if (isLoading) return
-        if (currentQuery.isEmpty()) return
-        if (reachedEnd && !isNewSearch) return
 
         if (isNewSearch) {
             currentPage = 1
+            recommendationCycleIndex = 0
+            searchCycleIndex = 0
             reachedEnd = false
             videoAdapter.clear()
             hideAllStatusMessages()
@@ -661,46 +875,87 @@ class MainActivity : AppCompatActivity() {
             videoAdapter.showLoader(true)
         }
 
+        val topPrefs = getTopUserPreferences()
+        val isRecommendationMode = currentQuery.isEmpty() && selectedCategory.id == "recommendations"
+
+        val actualQuery: String
+        val actualOrder: String
+        val apiPage: Int
+
+        if (isRecommendationMode) {
+            val prefKeyword = topPrefs[recommendationCycleIndex % topPrefs.size]
+            val orderOptions = listOf("top-weekly", "latest", "top-monthly", "top-rated")
+            actualOrder = orderOptions[(recommendationCycleIndex / topPrefs.size) % orderOptions.size]
+            apiPage = (recommendationCycleIndex / (topPrefs.size * orderOptions.size)) + 1
+            actualQuery = prefKeyword
+        } else if (selectedCategory.id != "recommendations" && currentQuery.isEmpty()) {
+            actualQuery = selectedCategory.queryKeyword
+            actualOrder = selectedCategory.orderParam
+            apiPage = currentPage
+        } else {
+            actualQuery = currentQuery
+            val fallbackOrders = listOf("top-weekly", "latest", "top-monthly", "top-rated")
+            if (currentPage <= 10) {
+                actualOrder = "top-weekly"
+                apiPage = currentPage
+            } else {
+                actualOrder = fallbackOrders[searchCycleIndex % fallbackOrders.size]
+                apiPage = (searchCycleIndex / fallbackOrders.size) + 1
+            }
+        }
+
         lifecycleScope.launch {
             try {
                 val response = EpornerClient.apiService.searchVideos(
-                    query = currentQuery,
-                    page = currentPage
+                    query = actualQuery,
+                    page = apiPage,
+                    order = actualOrder
                 )
                 
-                val totalPages = response.totalPages ?: 0
-                val videos = response.videos ?: emptyList()
+                val fetchedVideos = response.videos ?: emptyList()
 
-                if (isNewSearch && videos.isEmpty()) {
+                if (isNewSearch && fetchedVideos.isEmpty()) {
                     hideAllStatusMessages()
                     binding.noResultsMessage.visibility = View.VISIBLE
                     reachedEnd = true
                     return@launch
                 }
 
-                if (isNewSearch) {
-                    videoAdapter.setVideos(videos)
-                } else {
-                    videoAdapter.addVideos(videos)
+                val existingUrls = videoAdapter.getAllUrls()
+                val uniqueVideos = fetchedVideos.filter { v ->
+                    val u = v.url
+                    !u.isNullOrEmpty() && !existingUrls.contains(u)
                 }
 
-                currentPage++
-
-                if (currentPage > totalPages) {
-                    reachedEnd = true
-                    hideAllStatusMessages()
-                    if (videoAdapter.itemCount > 0) {
-                        videoAdapter.showEndMessage(true, getLocalizedText("reached_end", getResolvedLangCode()))
+                if (uniqueVideos.isNotEmpty()) {
+                    if (isNewSearch) {
+                        videoAdapter.setVideos(uniqueVideos)
+                    } else {
+                        videoAdapter.addVideos(uniqueVideos)
                     }
-                } else {
+                    recommendationCycleIndex++
+                    searchCycleIndex++
+                    currentPage++
                     hideAllStatusMessages()
+                } else if (fetchedVideos.isNotEmpty() && !isNewSearch) {
+                    recommendationCycleIndex++
+                    searchCycleIndex++
+                    currentPage++
+                    isLoading = false
+                    loadVideos(isNewSearch = false)
+                    return@launch
+                } else if (isNewSearch) {
+                    hideAllStatusMessages()
+                    binding.noResultsMessage.visibility = View.VISIBLE
+                    reachedEnd = true
                 }
 
             } catch (e: Exception) {
                 Log.e("MainActivity", "API Connection error occurred", e)
-                hideAllStatusMessages()
-                binding.errorMessage.visibility = View.VISIBLE
-                reachedEnd = false
+                if (isNewSearch && videoAdapter.itemCount == 0) {
+                    hideAllStatusMessages()
+                    binding.errorMessage.visibility = View.VISIBLE
+                }
             } finally {
                 isLoading = false
                 binding.searchBtn.isEnabled = true
@@ -715,8 +970,10 @@ class MainActivity : AppCompatActivity() {
         val pageUrl = video.url ?: ""
         if (embedUrl.isNullOrEmpty() && pageUrl.isEmpty()) return
 
+        recordUserPreference(video.title ?: "", 3)
+
         activeVideo = video
-        binding.modalTitle.text = video.title ?: "Untitled"
+        binding.modalTitle.text = video.getFormattedTitle()
 
         // Reset qualities
         activeVideoQualities = emptyMap()
@@ -743,7 +1000,34 @@ class MainActivity : AppCompatActivity() {
 
         updateBackCallbackState()
 
-        // Handle URL extraction and custom native media player integration
+        // Reset player state and show video preview thumbnail from API
+        releasePlayer()
+        binding.modalPlayerView.visibility = View.GONE
+        binding.modalWebView.visibility = View.GONE
+        binding.playerLoadingLayout.visibility = View.GONE
+        binding.playerPreviewContainer.visibility = View.VISIBLE
+
+        // Load preview thumbnail image from API
+        val thumbUrl = video.thumbs?.lastOrNull()?.src ?: video.defaultThumb?.src ?: ""
+        if (thumbUrl.isNotEmpty()) {
+            binding.playerPreviewImage.load(thumbUrl) {
+                crossfade(true)
+            }
+        } else {
+            binding.playerPreviewImage.setImageDrawable(null)
+        }
+
+        // Click on preview container/play icon starts playback
+        binding.playerPreviewContainer.setOnClickListener {
+            binding.playerPreviewContainer.visibility = View.GONE
+            startVideoPlayback(video)
+        }
+    }
+
+    private fun startVideoPlayback(video: com.offpolice.eporner.model.Video) {
+        val embedUrl = video.embed
+        val pageUrl = video.url ?: ""
+
         if (pageUrl.isNotEmpty()) {
             binding.playerLoadingLayout.visibility = View.VISIBLE
             binding.modalPlayerView.visibility = View.GONE
@@ -800,7 +1084,7 @@ class MainActivity : AppCompatActivity() {
                     binding.modalPlayerView.visibility = View.GONE
                     binding.modalWebView.visibility = View.VISIBLE
                     binding.modalWebView.loadUrl(embedUrl ?: "")
-                    Toast.makeText(this@MainActivity, "Ошибка получения ссылки, загружен стандартный плеер", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, getLocalizedText("error_fetching_link_fallback", getResolvedLangCode()), Toast.LENGTH_LONG).show()
                 }
             }
         } else {
@@ -892,7 +1176,23 @@ class MainActivity : AppCompatActivity() {
                 binding.modalPlayerView.findViewById<View>(androidx.media3.ui.R.id.exo_next)?.visibility = View.GONE
                 binding.modalPlayerView.findViewById<View>(androidx.media3.ui.R.id.exo_prev)?.visibility = View.GONE
                 injectGearButton()
+
+                if (!isPlayerLocked) {
+                    val lockContainer = binding.modalPlayerView.findViewById<View>(R.id.playerLockButtonContainer)
+                    if (lockContainer != null) {
+                        lockContainer.animate().cancel()
+                        lockContainer.visibility = View.VISIBLE
+                        lockContainer.alpha = 1f
+                        scheduleHideLockButton()
+                    }
+                }
+            } else {
+                if (!isPlayerLocked) {
+                    val lockContainer = binding.modalPlayerView.findViewById<View>(R.id.playerLockButtonContainer)
+                    lockContainer?.visibility = View.GONE
+                }
             }
+
             fullscreenBackButton?.let { backBtn ->
                 backBtn.animate().cancel()
                 if (visibility == View.VISIBLE) {
@@ -906,8 +1206,87 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        val lockContainer = binding.modalPlayerView.findViewById<View>(R.id.playerLockButtonContainer)
+        val lockIcon = binding.modalPlayerView.findViewById<ImageView>(R.id.playerLockIcon)
+        lockContainer?.setOnClickListener {
+            isPlayerLocked = !isPlayerLocked
+            val playerView = binding.modalPlayerView
+            val resolvedCode = getResolvedLangCode()
+            if (isPlayerLocked) {
+                lockIcon?.setImageResource(R.drawable.ic_lock)
+                playerView.hideController()
+                playerView.useController = false
+                Toast.makeText(this@MainActivity, getLocalizedText("player_screen_locked", resolvedCode), Toast.LENGTH_SHORT).show()
+                scheduleHideLockButton()
+            } else {
+                lockIcon?.setImageResource(R.drawable.ic_lock_open)
+                playerView.useController = true
+                playerView.showController()
+                Toast.makeText(this@MainActivity, getLocalizedText("player_screen_unlocked", resolvedCode), Toast.LENGTH_SHORT).show()
+                scheduleHideLockButton()
+            }
+        }
+
         injectGearButton()
         setupDoubleTapToSeek()
+    }
+
+    private fun scheduleHideLockButton() {
+        lockHideRunnable?.let { lockHideHandler.removeCallbacks(it) }
+        val lockContainer = binding.modalPlayerView.findViewById<View>(R.id.playerLockButtonContainer) ?: return
+        lockContainer.animate().cancel()
+        lockContainer.visibility = View.VISIBLE
+        lockContainer.alpha = 1f
+
+        val runnable = Runnable {
+            lockContainer.animate().alpha(0f).setDuration(300).withEndAction {
+                lockContainer.visibility = View.GONE
+            }.start()
+        }
+        lockHideRunnable = runnable
+        lockHideHandler.postDelayed(runnable, 2500)
+    }
+
+    private fun updatePlayerBrightness(brightness: Float) {
+        val lp = window.attributes
+        lp.screenBrightness = brightness
+        window.attributes = lp
+
+        fullscreenDialog?.window?.let { fw ->
+            val flp = fw.attributes
+            flp.screenBrightness = brightness
+            fw.attributes = flp
+        }
+    }
+
+    private fun showGestureFeedback(isBrightness: Boolean, percent: Int) {
+        val feedbackOverlay = binding.modalPlayerView.findViewById<View>(R.id.gestureFeedbackOverlay) ?: return
+        val feedbackIcon = binding.modalPlayerView.findViewById<ImageView>(R.id.gestureFeedbackIcon) ?: return
+        val feedbackText = binding.modalPlayerView.findViewById<TextView>(R.id.gestureFeedbackText) ?: return
+
+        feedbackHideRunnable?.let { feedbackHideHandler.removeCallbacks(it) }
+        feedbackOverlay.visibility = View.VISIBLE
+        feedbackOverlay.alpha = 1f
+
+        if (isBrightness) {
+            feedbackIcon.setImageResource(R.drawable.ic_brightness)
+        } else {
+            feedbackIcon.setImageResource(if (percent == 0) R.drawable.ic_volume_off else R.drawable.ic_volume)
+        }
+        feedbackText.text = "$percent%"
+    }
+
+    private fun scheduleHideGestureFeedback() {
+        feedbackHideRunnable?.let { feedbackHideHandler.removeCallbacks(it) }
+        val feedbackOverlay = binding.modalPlayerView.findViewById<View>(R.id.gestureFeedbackOverlay) ?: return
+
+        val runnable = Runnable {
+            feedbackOverlay.animate().alpha(0f).setDuration(250).withEndAction {
+                feedbackOverlay.visibility = View.GONE
+            }.start()
+        }
+        feedbackHideRunnable = runnable
+        feedbackHideHandler.postDelayed(runnable, 600)
     }
 
     private fun openFullscreenPlayer() {
@@ -929,7 +1308,13 @@ class MainActivity : AppCompatActivity() {
         // Create fullscreen dialog
         val dialog = object : Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen) {
             override fun onBackPressed() {
-                exitFullscreen()
+                if (isPlayerLocked) {
+                    scheduleHideLockButton()
+                    val resolvedCode = getResolvedLangCode()
+                    Toast.makeText(this@MainActivity, getLocalizedText("player_screen_locked", resolvedCode), Toast.LENGTH_SHORT).show()
+                } else {
+                    exitFullscreen()
+                }
             }
         }
 
@@ -963,7 +1348,13 @@ class MainActivity : AppCompatActivity() {
             contentDescription = "Exit Fullscreen"
             
             setOnClickListener {
-                exitFullscreen()
+                if (isPlayerLocked) {
+                    scheduleHideLockButton()
+                    val resolvedCode = getResolvedLangCode()
+                    Toast.makeText(this@MainActivity, getLocalizedText("player_screen_locked", resolvedCode), Toast.LENGTH_SHORT).show()
+                } else {
+                    exitFullscreen()
+                }
             }
         }
 
@@ -1022,8 +1413,8 @@ class MainActivity : AppCompatActivity() {
             (playerView as ViewGroup).removeView(existingMenu)
         }
 
-        // Restore screen orientation
-        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        // Restore screen orientation to portrait
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
 
         // Detach from dialog
         (playerView.parent as? ViewGroup)?.removeView(playerView)
@@ -1046,110 +1437,171 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupDoubleTapToSeek() {
         val touchSlop = android.view.ViewConfiguration.get(this).scaledTouchSlop
-        var startX = 0f
-        var startY = 0f
-        var isDrag = false
+        val playerView = binding.modalPlayerView
 
-        binding.modalPlayerView.setOnTouchListener { _, event ->
+        playerView.setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    startX = event.x
-                    startY = event.y
-                    isDrag = false
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    if (Math.abs(event.x - startX) > touchSlop || Math.abs(event.y - startY) > touchSlop) {
-                        isDrag = true
+                    startTouchX = event.x
+                    startTouchY = event.y
+                    isGestureDragging = false
+                    dragMode = 0
+
+                    val width = playerView.width
+                    if (width > 0 && !isPlayerLocked) {
+                        if (startTouchX < width / 2f) {
+                            // Left side: Brightness
+                            var curBrightness = window.attributes.screenBrightness
+                            fullscreenDialog?.window?.let { fw ->
+                                val b = fw.attributes.screenBrightness
+                                if (b >= 0f) curBrightness = b
+                            }
+                            if (curBrightness < 0f) {
+                                try {
+                                    val sysB = Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS)
+                                    curBrightness = sysB / 255f
+                                } catch (e: Exception) {
+                                    curBrightness = 0.5f
+                                }
+                            }
+                            initialGestureValue = curBrightness
+                        } else {
+                            // Right side: Volume
+                            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                            val maxV = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                            val curV = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+                            initialGestureValue = if (maxV > 0) curV.toFloat() / maxV else 0.5f
+                        }
                     }
                 }
-                MotionEvent.ACTION_UP -> {
-                    if (!isDrag) {
-                        val playerView = binding.modalPlayerView
-                        val width = playerView.width
-                        if (width > 0) {
-                            val isLeft = event.x < width / 2
-                            val now = System.currentTimeMillis()
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.x - startTouchX
+                    val dy = startTouchY - event.y // Drag up is positive
+                    val absDx = Math.abs(dx)
+                    val absDy = Math.abs(dy)
 
-                            // Check if this is a consecutive tap (either double, triple, or more) within 350ms
-                            if (now - lastTapTime < 350) {
-                                // If it's on the same side, accumulate!
-                                if (isLeft == isSeekingLeft) {
-                                    // Cancel single tap action
-                                    singleTapRunnable?.let { seekResetHandler.removeCallbacks(it) }
-                                    singleTapRunnable = null
+                    if (!isPlayerLocked) {
+                        if (!isGestureDragging && absDy > touchSlop && absDy > absDx * 1.2f) {
+                            isGestureDragging = true
+                            val width = playerView.width
+                            dragMode = if (startTouchX < width / 2f) 1 else 2
+                        }
 
-                                    // Cancel previous reset runnable
-                                    seekResetRunnable?.let { seekResetHandler.removeCallbacks(it) }
-
-                                    // Increment seek accumulation correctly (10, 20, 30, etc.)
-                                    if (seekAccumulation == 0) {
-                                        seekAccumulation = 10
-                                    } else {
-                                        seekAccumulation += 10
-                                    }
-                                    lastTapTime = now
-
-                                    // Seek the player
-                                    val player = exoPlayer
-                                    if (player != null) {
-                                        val currentPos = player.currentPosition
-                                        val duration = player.duration
-                                        if (isLeft) {
-                                            val newPos = (currentPos - 10000).coerceAtLeast(0)
-                                            player.seekTo(newPos)
-                                        } else {
-                                            val newPos = (currentPos + 10000).coerceAtMost(if (duration > 0) duration else Long.MAX_VALUE)
-                                            player.seekTo(newPos)
-                                        }
-                                    }
-
-                                    // Display overlay
-                                    showSeekOverlay(isLeft, seekAccumulation)
-
-                                    // Reset accumulation after 650ms of inactivity
-                                    val resetRunnable = Runnable {
-                                        seekAccumulation = 0
-                                    }
-                                    seekResetRunnable = resetRunnable
-                                    seekResetHandler.postDelayed(resetRunnable, 650)
-                                } else {
-                                    // Different side, trigger single tap action immediately on the old side
-                                    singleTapRunnable?.let { seekResetHandler.removeCallbacks(it) }
-                                    
-                                    if (playerView.isControllerFullyVisible) {
-                                        playerView.hideController()
-                                    } else {
-                                        playerView.showController()
-                                    }
-                                    singleTapRunnable = null
-
-                                    lastTapTime = now
-                                    isSeekingLeft = isLeft
-                                    seekAccumulation = 0
+                        if (isGestureDragging) {
+                            val height = playerView.height.toFloat()
+                            if (height > 0) {
+                                val deltaFraction = dy / (height * 0.75f)
+                                if (dragMode == 1) {
+                                    // Brightness adjustment
+                                    val newBrightness = (initialGestureValue + deltaFraction).coerceIn(0.01f, 1.0f)
+                                    updatePlayerBrightness(newBrightness)
+                                    showGestureFeedback(true, (newBrightness * 100).toInt())
+                                } else if (dragMode == 2) {
+                                    // Volume adjustment
+                                    val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                                    val maxV = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                                    val newVolFrac = (initialGestureValue + deltaFraction).coerceIn(0f, 1f)
+                                    val targetVol = (newVolFrac * maxV).toInt().coerceIn(0, maxV)
+                                    am.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
+                                    val volPercent = if (maxV > 0) ((targetVol.toFloat() / maxV) * 100).toInt() else 0
+                                    showGestureFeedback(false, volPercent)
                                 }
-                            } else {
-                                // First tap: schedule a potential single tap action with 350ms delay
-                                singleTapRunnable?.let { seekResetHandler.removeCallbacks(it) }
-
-                                val tapRunnable = Runnable {
-                                    if (playerView.isControllerFullyVisible) {
-                                        playerView.hideController()
-                                    } else {
-                                        playerView.showController()
-                                    }
-                                    singleTapRunnable = null
-                                }
-                                singleTapRunnable = tapRunnable
-                                seekResetHandler.postDelayed(tapRunnable, 350)
-
-                                lastTapTime = now
-                                isSeekingLeft = isLeft
                             }
                         }
                     }
                 }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (isGestureDragging) {
+                        scheduleHideGestureFeedback()
+                    } else {
+                        if (isPlayerLocked) {
+                            scheduleHideLockButton()
+                        } else {
+                            handlePlayerTap(event.x)
+                        }
+                    }
+                    isGestureDragging = false
+                    dragMode = 0
+                }
             }
             true
+        }
+    }
+
+    private fun handlePlayerTap(tapX: Float) {
+        val playerView = binding.modalPlayerView
+        val width = playerView.width
+        if (width <= 0) return
+
+        val isLeft = tapX < width / 2
+        val now = System.currentTimeMillis()
+
+        if (now - lastTapTime < 350) {
+            if (isLeft == isSeekingLeft) {
+                singleTapRunnable?.let { seekResetHandler.removeCallbacks(it) }
+                singleTapRunnable = null
+
+                seekResetRunnable?.let { seekResetHandler.removeCallbacks(it) }
+
+                if (seekAccumulation == 0) {
+                    seekAccumulation = 10
+                } else {
+                    seekAccumulation += 10
+                }
+                lastTapTime = now
+
+                val player = exoPlayer
+                if (player != null) {
+                    val currentPos = player.currentPosition
+                    val duration = player.duration
+                    if (isLeft) {
+                        val newPos = (currentPos - 10000).coerceAtLeast(0)
+                        player.seekTo(newPos)
+                    } else {
+                        val newPos = (currentPos + 10000).coerceAtMost(if (duration > 0) duration else Long.MAX_VALUE)
+                        player.seekTo(newPos)
+                    }
+                }
+
+                showSeekOverlay(isLeft, seekAccumulation)
+
+                val resetRunnable = Runnable {
+                    seekAccumulation = 0
+                }
+                seekResetRunnable = resetRunnable
+                seekResetHandler.postDelayed(resetRunnable, 650)
+            } else {
+                singleTapRunnable?.let { seekResetHandler.removeCallbacks(it) }
+
+                if (playerView.isControllerFullyVisible) {
+                    playerView.hideController()
+                } else {
+                    playerView.showController()
+                    scheduleHideLockButton()
+                }
+                singleTapRunnable = null
+
+                lastTapTime = now
+                isSeekingLeft = isLeft
+                seekAccumulation = 0
+            }
+        } else {
+            singleTapRunnable?.let { seekResetHandler.removeCallbacks(it) }
+
+            val tapRunnable = Runnable {
+                if (playerView.isControllerFullyVisible) {
+                    playerView.hideController()
+                } else {
+                    playerView.showController()
+                    scheduleHideLockButton()
+                }
+                singleTapRunnable = null
+            }
+            singleTapRunnable = tapRunnable
+            seekResetHandler.postDelayed(tapRunnable, 350)
+
+            lastTapTime = now
+            isSeekingLeft = isLeft
         }
     }
 
@@ -1167,7 +1619,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (textView != null) {
-            textView.text = if (isLeft) "-$seconds сек" else "+$seconds сек"
+            val resolvedCode = getResolvedLangCode()
+            textView.text = if (isLeft) {
+                String.format(getLocalizedText("seek_seconds_left", resolvedCode), seconds)
+            } else {
+                String.format(getLocalizedText("seek_seconds_right", resolvedCode), seconds)
+            }
         }
 
         overlay.animate().cancel()
@@ -1200,18 +1657,18 @@ class MainActivity : AppCompatActivity() {
                 player.seekTo(currentPos)
                 player.playWhenReady = playWhenReady
                 
-                Toast.makeText(this, "Качество изменено на $qualityLabel", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, String.format(getLocalizedText("quality_changed_to", getResolvedLangCode()), qualityLabel), Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             Log.e("MainActivity", "Error switching quality", e)
-            Toast.makeText(this, "Ошибка смены качества", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getLocalizedText("error_changing_quality", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun showQualitySelectionInPlayer() {
         val playerView = binding.modalPlayerView
         if (activeVideoQualities.isEmpty()) {
-            Toast.makeText(this, "Качество недоступно", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getLocalizedText("quality_unavailable_playback", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -1391,13 +1848,28 @@ class MainActivity : AppCompatActivity() {
             binding.modalPlayerView.findViewById<View>(androidx.media3.ui.R.id.exo_prev)?.visibility = View.GONE
         } catch (e: Exception) {
             Log.e("MainActivity", "Error starting ExoPlayer", e)
-            Toast.makeText(this, "Ошибка воспроизведения", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getLocalizedText("playback_error", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun releasePlayer() {
         fullscreenDialog?.dismiss()
         fullscreenDialog = null
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+
+        // Reset lock state & UI
+        isPlayerLocked = false
+        val lockIcon = binding.modalPlayerView.findViewById<ImageView>(R.id.playerLockIcon)
+        lockIcon?.setImageResource(R.drawable.ic_lock_open)
+        binding.modalPlayerView.useController = true
+        binding.modalPlayerView.findViewById<View>(R.id.playerLockButtonContainer)?.visibility = View.VISIBLE
+        binding.modalPlayerView.findViewById<View>(R.id.gestureFeedbackOverlay)?.visibility = View.GONE
+
+        // Reset screen brightness
+        val lp = window.attributes
+        lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        window.attributes = lp
+
         exoPlayer?.let { player ->
             player.stop()
             player.release()
@@ -1439,6 +1911,8 @@ class MainActivity : AppCompatActivity() {
         binding.searchInput.clearFocus()
 
         updateBackCallbackState()
+
+        loadVideos(isNewSearch = true)
     }
 
     private fun updateClearButtonVisibility() {
@@ -1504,7 +1978,8 @@ class MainActivity : AppCompatActivity() {
             .setInterpolator(android.view.animation.DecelerateInterpolator())
             .start()
 
-        val bottomHeight = if (binding.bottomNavBar.height > 0) binding.bottomNavBar.height.toFloat() else 180f
+        val bottomMargin = (binding.bottomNavBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin ?: dpToPx(16)
+        val bottomHeight = if (binding.bottomNavBar.height > 0) (binding.bottomNavBar.height + bottomMargin + dpToPx(24)).toFloat() else 300f
         binding.bottomNavBar.animate()
             .translationY(bottomHeight)
             .setDuration(300)
@@ -1553,101 +2028,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun getLocalizedText(key: String, lang: String): String {
-        return when (lang) {
-            "en" -> when (key) {
-                "search_hint" -> "Search videos..."
-                "loading_content" -> "Loading content..."
-                "please_wait" -> "Please wait..."
-                "enter_query" -> "🔍 Enter a keyword above to start searching"
-                "no_results" -> "No videos found"
-                "error_msg" -> "Something went wrong. Try again."
-                "reached_end" -> "✨ That's all! You have reached the end of the content"
-                "copy_link" -> "Copy link"
-                "add_favorites" -> "Add to favorites"
-                "remove_favorites" -> "Remove from favorites"
-                "favorites_empty" -> "Your favorites are empty"
-                "favorites_loading" -> "Loading favorites..."
-                "loading_indicator_text" -> "Loading..."
-                "tab_home" -> "Home"
-                "tab_favorites" -> "Favorites"
-                "tab_about" -> "About us"
-                "tab_settings" -> "Settings"
-                "about_info_header" -> "About EPORNER"
-                "about_info_text" -> "This app provides easy searching and viewing of adult content from the EPORNER platform. Features include a fully smooth full-screen modal player, bookmarks system, dynamic language switching, and light/dark theme toggles.\n\nCrafted with high-end UI design guidelines."
-                "about_disclaimer_header" -> "Disclaimer"
-                "about_disclaimer_text" -> "All videos are served directly from the open EPORNER API. We do not store, host or upload any media content. Users must comply with local adult content laws (18+)."
-                "settings_language_header" -> "Interface Language"
-                "settings_language_system" -> "System Default"
-                "settings_theme_header" -> "Interface Theme"
-                "settings_theme_dark" -> "Dark Mode"
-                "settings_theme_light" -> "Light Mode"
-                "search_history_title" -> "Search History"
-                "clear_history" -> "Clear all"
-                else -> ""
-            }
-            "uk" -> when (key) {
-                "search_hint" -> "Пошук відео..."
-                "loading_content" -> "Завантаження контенту..."
-                "please_wait" -> "Будь ласка, зачекайте"
-                "enter_query" -> "🔍 Введіть ключове слово вище, щоб розпочати пошук"
-                "no_results" -> "Відео не знайдено"
-                "error_msg" -> "Щось пішло не так. Спробуйте ще раз."
-                "reached_end" -> "✨ Ви дійшли до кінця — весь доступний контент завантажено"
-                "copy_link" -> "Скопіювати посилання"
-                "add_favorites" -> "Додати до обраного"
-                "remove_favorites" -> "Видалити з обраного"
-                "favorites_empty" -> "В обраному поки нічого немає"
-                "favorites_loading" -> "Завантаження обраного..."
-                "loading_indicator_text" -> "Завантаження..."
-                "tab_home" -> "Головна"
-                "tab_favorites" -> "Обране"
-                "tab_about" -> "Про нас"
-                "tab_settings" -> "Налаштування"
-                "about_info_header" -> "Про додаток"
-                "about_info_text" -> "Цей додаток надає зручний пошук та перегляд дорослого контенту з платформи EPORNER. Особливості додатку включають плавний повноекранний відеоплеєр, систему обраного, швидку зміну мов та перемикання світлої і темної тем.\n\nРозроблено за високими стандартами інтерфейсу."
-                "about_disclaimer_header" -> "Відмова від відповідальності"
-                "about_disclaimer_text" -> "Усі матеріали надані за допомогою відкритого інтерфейсу EPORNER API. Додаток не зберігає і не завантажує сторонні ресурси. Користувачі несуть відповідальність за дотримання законодавства щодо контенту (18+)."
-                "settings_language_header" -> "Мова інтерфейсу"
-                "settings_language_system" -> "Системна"
-                "settings_theme_header" -> "Кольорова тема"
-                "settings_theme_dark" -> "Чорна"
-                "settings_theme_light" -> "Біла"
-                "search_history_title" -> "Історія пошуку"
-                "clear_history" -> "Очистити все"
-                else -> ""
-            }
-            else -> when (key) { // Default Russian "ru"
-                "search_hint" -> "Поиск видео..."
-                "loading_content" -> "Загрузка контента..."
-                "please_wait" -> "Пожалуйста, подождите"
-                "enter_query" -> "🔍 Введите ключевое слово в строку поиска выше"
-                "no_results" -> "Видео не найдено"
-                "error_msg" -> "Что-то пошло не так. Попробуйте еще раз."
-                "reached_end" -> "✨ Вы дошли до конца — весь доступный контент прогружен"
-                "copy_link" -> "Скопировать ссылку"
-                "add_favorites" -> "Добавить в избранное"
-                "remove_favorites" -> "Удалить из избранного"
-                "favorites_empty" -> "В избранном пока ничего нет"
-                "favorites_loading" -> "Загрузка избранного..."
-                "loading_indicator_text" -> "Загрузка..."
-                "tab_home" -> "Главная"
-                "tab_favorites" -> "Избранное"
-                "tab_about" -> "О нас"
-                "tab_settings" -> "Настройки"
-                "about_info_header" -> "О приложении"
-                "about_info_text" -> "Данное приложение предоставляет удобный поиск и просмотр легального взрослого контента с платформы EPORNER. Приложение поддерживает плавный полноэкранный плеер, сохранение видео в избранное, гибкую настройку тем и языков интерфейса.\n\nРазработано с акцентом на дизайн, быстродействие и конфиденциальность пользователя."
-                "about_disclaimer_header" -> "Отказ от ответственности"
-                "about_disclaimer_text" -> "Все видео материалы предоставлены платформой EPORNER через открытый API. Приложение не хранит, не хостит и не передает защищенные авторским правом материалы. Пользователи должны соблюдать местное законодательство относительно доступа к совершеннолетнему контенту (18+)."
-                "settings_language_header" -> "Язык интерфейса"
-                "settings_language_system" -> "Системный"
-                "settings_theme_header" -> "Цветовая тема"
-                "settings_theme_dark" -> "Черная"
-                "settings_theme_light" -> "Белая"
-                "search_history_title" -> "История поиска"
-                "clear_history" -> "Очистить всё"
-                else -> ""
-            }
+        val resId = resources.getIdentifier(key, "string", packageName)
+        if (resId != 0) {
+            val config = android.content.res.Configuration(resources.configuration)
+            config.setLocale(java.util.Locale(lang))
+            val localizedContext = createConfigurationContext(config)
+            return localizedContext.resources.getString(resId)
         }
+        return ""
     }
 
     private fun getResolvedLangCode(): String {
@@ -1686,7 +2074,6 @@ class MainActivity : AppCompatActivity() {
         
         binding.tvTabHome.text = getLocalizedText("tab_home", resolvedCode)
         binding.tvTabFavorites.text = getLocalizedText("tab_favorites", resolvedCode)
-        binding.tvTabAbout.text = getLocalizedText("tab_about", resolvedCode)
         binding.tvTabSettings.text = getLocalizedText("tab_settings", resolvedCode)
 
         // Set localized header title dynamically according to active tab
@@ -1705,10 +2092,15 @@ class MainActivity : AppCompatActivity() {
 
         binding.aboutInfoHeader.text = getLocalizedText("about_info_header", resolvedCode)
         binding.aboutInfoText.text = getLocalizedText("about_info_text", resolvedCode)
+        binding.aboutDevHeader.text = getLocalizedText("about_dev_header", resolvedCode)
+        binding.aboutAdHeader.text = getLocalizedText("about_ad_header", resolvedCode)
+        binding.aboutApiHeader.text = getLocalizedText("about_api_header", resolvedCode)
         binding.aboutDisclaimerHeader.text = getLocalizedText("about_disclaimer_header", resolvedCode)
         binding.aboutDisclaimerText.text = getLocalizedText("about_disclaimer_text", resolvedCode)
 
         binding.copyLinksBtn.text = getLocalizedText("copy_link", resolvedCode)
+        binding.btnModalDownloadVideo.text = getLocalizedText("download_video", resolvedCode)
+        binding.btnModalDownloadCover.text = getLocalizedText("download_cover", resolvedCode)
         
         activeVideo?.let {
             val fav = isFavorite(it)
@@ -1747,7 +2139,8 @@ class MainActivity : AppCompatActivity() {
         if (!list.any { it.url == video.url }) {
             list.add(video)
             saveFavorites(list)
-            Toast.makeText(this, "Добавлено в избранное!", Toast.LENGTH_SHORT).show()
+            recordUserPreference(video.title ?: "", 5)
+            Toast.makeText(this, getLocalizedText("added_to_favorites", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1755,7 +2148,7 @@ class MainActivity : AppCompatActivity() {
         val list = getFavorites().toMutableList()
         list.removeAll { it.url == video.url }
         saveFavorites(list)
-        Toast.makeText(this, "Удалено из избранного", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getLocalizedText("removed_from_favorites", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
     }
 
     private fun isFavorite(video: com.offpolice.eporner.model.Video): Boolean {
@@ -1824,7 +2217,8 @@ class MainActivity : AppCompatActivity() {
     // --- NAVIGATION ENGINE ---
 
     private fun getSavedTab(): String {
-        return getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE).getString("active_tab", "home") ?: "home"
+        val tab = getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE).getString("active_tab", "home") ?: "home"
+        return if (tab == "about") "settings" else tab
     }
 
     private fun saveActiveTab(tab: String) {
@@ -1836,7 +2230,6 @@ class MainActivity : AppCompatActivity() {
     private fun setupBottomNavBar() {
         binding.tabHome.setOnClickListener { switchTab("home") }
         binding.tabFavorites.setOnClickListener { switchTab("favorites") }
-        binding.tabAbout.setOnClickListener { switchTab("about") }
         binding.tabSettings.setOnClickListener { switchTab("settings") }
         
         switchTab(getSavedTab(), isInitialLoad = true)
@@ -1852,7 +2245,6 @@ class MainActivity : AppCompatActivity() {
         
         binding.scrollableListContainer.visibility = if (tab == "home") View.VISIBLE else View.GONE
         binding.favoritesContainer.visibility = if (tab == "favorites") View.VISIBLE else View.GONE
-        binding.aboutContainer.visibility = if (tab == "about") View.VISIBLE else View.GONE
         binding.settingsContainer.visibility = if (tab == "settings") View.VISIBLE else View.GONE
         binding.languageSelectionScreenContainer.visibility = View.GONE
         binding.headerSection.visibility = View.VISIBLE
@@ -1875,20 +2267,29 @@ class MainActivity : AppCompatActivity() {
             binding.headerTitle.text = getLocalizedText("tab_$tab", resolvedCode)
         }
         
-        val activeColor = resources.getColor(R.color.brand_red, theme)
-        val inactiveColor = resources.getColor(com.google.android.material.R.color.material_grey_600, theme)
-        
-        binding.ivTabHome.imageTintList = android.content.res.ColorStateList.valueOf(if (tab == "home") activeColor else inactiveColor)
-        binding.tvTabHome.setTextColor(if (tab == "home") activeColor else inactiveColor)
-        
-        binding.ivTabFavorites.imageTintList = android.content.res.ColorStateList.valueOf(if (tab == "favorites") activeColor else inactiveColor)
-        binding.tvTabFavorites.setTextColor(if (tab == "favorites") activeColor else inactiveColor)
-        
-        binding.ivTabAbout.imageTintList = android.content.res.ColorStateList.valueOf(if (tab == "about") activeColor else inactiveColor)
-        binding.tvTabAbout.setTextColor(if (tab == "about") activeColor else inactiveColor)
-        
-        binding.ivTabSettings.imageTintList = android.content.res.ColorStateList.valueOf(if (tab == "settings") activeColor else inactiveColor)
-        binding.tvTabSettings.setTextColor(if (tab == "settings") activeColor else inactiveColor)
+        val isHome = tab == "home"
+        val isFavorites = tab == "favorites"
+        val isSettings = tab == "settings"
+
+        val activeTextColor = android.graphics.Color.parseColor("#E50914")
+        val inactiveTextColor = android.graphics.Color.parseColor("#7F8C99")
+        val activeIconColor = android.graphics.Color.parseColor("#E50914")
+        val inactiveIconColor = android.graphics.Color.parseColor("#7F8C99")
+
+        binding.pillHome.setBackgroundResource(if (isHome) R.drawable.bg_nav_pill_active else 0)
+        binding.ivTabHome.setImageResource(if (isHome) R.drawable.ic_home else R.drawable.ic_home_outline)
+        binding.ivTabHome.imageTintList = android.content.res.ColorStateList.valueOf(if (isHome) activeIconColor else inactiveIconColor)
+        binding.tvTabHome.setTextColor(if (isHome) activeTextColor else inactiveTextColor)
+
+        binding.pillFavorites.setBackgroundResource(if (isFavorites) R.drawable.bg_nav_pill_active else 0)
+        binding.ivTabFavorites.setImageResource(if (isFavorites) R.drawable.ic_heart else R.drawable.ic_heart_outline)
+        binding.ivTabFavorites.imageTintList = android.content.res.ColorStateList.valueOf(if (isFavorites) activeIconColor else inactiveIconColor)
+        binding.tvTabFavorites.setTextColor(if (isFavorites) activeTextColor else inactiveTextColor)
+
+        binding.pillSettings.setBackgroundResource(if (isSettings) R.drawable.bg_nav_pill_active else 0)
+        binding.ivTabSettings.setImageResource(if (isSettings) R.drawable.ic_settings else R.drawable.ic_settings_outline)
+        binding.ivTabSettings.imageTintList = android.content.res.ColorStateList.valueOf(if (isSettings) activeIconColor else inactiveIconColor)
+        binding.tvTabSettings.setTextColor(if (isSettings) activeTextColor else inactiveTextColor)
 
         if (tab == "home") {
             updateScrollToTopButtonVisibility(binding.videosRecyclerView.computeVerticalScrollOffset())
@@ -1906,7 +2307,8 @@ class MainActivity : AppCompatActivity() {
         binding.headerSection.post {
             if (isDestroyed || isFinishing) return@post
             val headerHeight = binding.headerSection.height
-            val bottomHeight = binding.bottomNavBar.height
+            val bottomMargin = (binding.bottomNavBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin ?: dpToPx(16)
+            val bottomHeight = binding.bottomNavBar.height + bottomMargin + dpToPx(8)
 
             binding.videosRecyclerView.setPadding(
                 binding.videosRecyclerView.paddingLeft,
@@ -1918,12 +2320,6 @@ class MainActivity : AppCompatActivity() {
                 binding.favoritesRecyclerView.paddingLeft,
                 headerHeight,
                 binding.favoritesRecyclerView.paddingRight,
-                bottomHeight
-            )
-            binding.aboutContainer.setPadding(
-                binding.aboutContainer.paddingLeft,
-                headerHeight,
-                binding.aboutContainer.paddingRight,
                 bottomHeight
             )
             binding.settingsContainer.setPadding(
@@ -2045,6 +2441,32 @@ class MainActivity : AppCompatActivity() {
         binding.sepLangItemUkrainian.setOnClickListener(clickListener)
     }
 
+    private fun setupAboutLinksClickListeners() {
+        val links = mapOf(
+            binding.btnAboutDevTelegram to "https://t.me/OFFpolice",
+            binding.btnAboutDevChannel to "https://t.me/BroadcastOFF",
+            binding.btnAboutDevX to "https://x.com/OFFpolice2077",
+            binding.btnAboutDevInstagram to "https://www.instagram.com/offpolice2077",
+            binding.btnAboutAdBot to "https://t.me/jisou?start=a_1741564693",
+            binding.btnAboutAdChat1 to "https://t.me/ChineseSearchChat",
+            binding.btnAboutAdChat2 to "https://t.me/ChineSearch",
+            binding.btnAboutAdCosplay to "https://t.me/CosplayAsian",
+            binding.btnAboutAdNsfw to "https://t.me/Link_NSFW",
+            binding.btnAboutApi to "https://www.eporner.com/api/v2/"
+        )
+
+        for ((button, url) in links) {
+            button.setOnClickListener {
+                try {
+                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                    startActivity(intent)
+                } catch (e: Exception) {
+                    android.widget.Toast.makeText(this, "Could not open link", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
     // --- SCROLL TO TOP ENGINE ---
 
     private fun scrollToTop() {
@@ -2056,9 +2478,6 @@ class MainActivity : AppCompatActivity() {
             }
             "favorites" -> {
                 binding.favoritesRecyclerView.smoothScrollToPosition(0)
-            }
-            "about" -> {
-                binding.aboutContainer.fullScroll(View.FOCUS_UP)
             }
             "settings" -> {
                 binding.settingsContainer.fullScroll(View.FOCUS_UP)
@@ -2189,7 +2608,7 @@ class MainActivity : AppCompatActivity() {
                 ).apply {
                     setMargins(0, dpToPx(48), 0, 0)
                 }
-                text = if (resolvedCode == "ru") "История поиска пуста" else if (resolvedCode == "uk") "Історія пошуку порожня" else "Search history is empty"
+                text = getLocalizedText("search_history_empty", resolvedCode)
                 setTextColor(resources.getColor(R.color.text_grey, theme))
                 textSize = 14f
                 gravity = android.view.Gravity.CENTER
@@ -2330,8 +2749,41 @@ class MainActivity : AppCompatActivity() {
                 .withEndAction {
                     splash.visibility = View.GONE
                     updateBackCallbackState()
+                    if (videoAdapter.itemCount == 0) {
+                        loadVideos(isNewSearch = true)
+                    }
                 }
                 .start()
         }, 2200)
+    }
+
+    private fun sanitizeFilename(name: String): String {
+        val invalidChars = "[\\\\/:*?\"<>|\\x00-\\x1F\\x7F]"
+        var sanitized = name.replace(Regex(invalidChars), "_")
+        sanitized = sanitized.replace(Regex("\\s+"), " ").replace(Regex("_+"), "_")
+        sanitized = sanitized.trim('.', ' ', '_')
+        if (sanitized.length > 120) {
+            sanitized = sanitized.substring(0, 120).trim('.', ' ', '_')
+        }
+        return sanitized
+    }
+
+    private fun downloadFile(url: String, subfolder: String, fileName: String) {
+        try {
+            val request = DownloadManager.Request(Uri.parse(url)).apply {
+                setTitle(fileName)
+                setDescription("Downloading $fileName")
+                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Eporner/$subfolder/$fileName")
+                setAllowedOverMetered(true)
+                setAllowedOverRoaming(true)
+            }
+            val downloadManager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            downloadManager.enqueue(request)
+            Toast.makeText(this, String.format(getLocalizedText("download_started_path", getResolvedLangCode()), subfolder), Toast.LENGTH_LONG).show()
+        } catch (e: Exception) {
+            Log.e("MainActivity", "Download failed", e)
+            Toast.makeText(this, String.format(getLocalizedText("download_error", getResolvedLangCode()), e.localizedMessage ?: ""), Toast.LENGTH_LONG).show()
+        }
     }
 }

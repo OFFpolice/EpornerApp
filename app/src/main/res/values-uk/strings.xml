@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EPORNER</string>
+    <string name="search_hint">Пошук відео...</string>
+    <string name="loading_content">Завантаження контенту...</string>
+    <string name="please_wait">Будь ласка, зачекайте</string>
+    <string name="enter_query">Введіть ключове слово вище, щоб розпочати пошук</string>
+    <string name="no_results">Відео не знайдено</string>
+    <string name="error_msg">Щось пішло не так. Спробуйте ще раз.</string>
+    <string name="reached_end">Ви дійшли до кінця — весь доступний контент завантажено</string>
+    <string name="copy_link">Скопіювати посилання</string>
+    <string name="add_favorites">Додати до обраного</string>
+    <string name="remove_favorites">Видалити з обраного</string>
+    <string name="favorites_empty">В обраному поки нічого немає</string>
+    <string name="favorites_loading">Завантаження обраного...</string>
+    <string name="loading_indicator_text">Завантаження...</string>
+    <string name="tab_home">Головна</string>
+    <string name="tab_favorites">Обране</string>
+    <string name="tab_about">Про нас</string>
+    <string name="tab_settings">Опції</string>
+    <string name="about_info_header">Про нас</string>
+    <string name="about_info_text">Цей додаток надає зручний пошук та перегляд легального медіаконтенту з платформи EPORNER. Додаток підтримує повноекранний плеєр, збереження відео в обране та мови інтерфейсу.\n\nРозроблено з акцентом на дизайн, швидкодію та конфіденційність користувача.</string>
+    <string name="about_disclaimer_header">Відмова від відповідальності</string>
+    <string name="about_disclaimer_text">Усі матеріали надані за допомогою відкритого інтерфейсу EPORNER API. Додаток не зберігає і не завантажує сторонні ресурси. Користувачі несуть відповідальність за дотримання законодавства щодо контенту.</string>
+    <string name="about_dev_header">Розробник</string>
+    <string name="about_ad_header">Корисні посилання</string>
+    <string name="about_api_header">API для розробників</string>
+    <string name="settings_language_header">Мова інтерфейсу</string>
+    <string name="settings_language_system">Системна</string>
+    <string name="search_history_title">Історія пошуку</string>
+    <string name="clear_history">Очистити все</string>
+    <string name="select_quality_title">Оберіть якість відео</string>
+    <string name="download_video">Скачати відео</string>
+    <string name="download_cover">Скачати обкладинку</string>
+
+    <!-- Added Notification & Download messages -->
+    <string name="added_to_favorites">Додано до обраного</string>
+    <string name="removed_from_favorites">Вилучено з обраного</string>
+    <string name="link_copied">Посилання скопійовано в буфер обміну</string>
+    <string name="download_started">Завантаження розпочалося</string>
+    <string name="download_error">Помилка завантаження</string>
+    <string name="could_not_open_link">Не вдалося відкрити посилання</string>
+    <string name="link_not_found">Посилання не знайдено</string>
+    <string name="video_not_selected">Відео не обрано</string>
+    <string name="quality_unavailable">Якість відео недоступна для завантаження</string>
+    <string name="cover_unavailable">Обкладинка недоступна для завантаження</string>
+    <string name="error_fetching_link_fallback">Помилка отримання посилання, завантажено стандартний плеєр</string>
+    <string name="quality_changed_to">Якість змінено на %1$s</string>
+    <string name="error_changing_quality">Помилка зміни якості</string>
+    <string name="quality_unavailable_playback">Якість невідома</string>
+    <string name="playback_error">Помилка відтворення</string>
+    <string name="download_started_path">Завантаження розпочалося. Файл буде збережено в Download/Eporner/%1$s</string>
+    <string name="search_history_empty">Історія пошуку порожня</string>
+    <string name="seek_seconds_left">-%1$d сек</string>
+    <string name="seek_seconds_right">+%1$d сек</string>
+    <string name="player_screen_locked">Екран заблоковано</string>
+    <string name="player_screen_unlocked">Екран разблоковано</string>
+    <string name="chip_recommendations">Рекомендації</string>
+    <string name="chip_popular">Популярне</string>
+    <string name="chip_latest">Свіже</string>
+    <string name="chip_top_rated">Найкраще</string>
+</resources>

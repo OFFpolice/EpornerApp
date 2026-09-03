@@ -1,21 +1,36 @@
 # Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# For more details, see http://developer.android.com/guide/developing/tools/proguard.html
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Keep model classes and generated adapters for Moshi JSON parsing
+-keep class com.offpolice.eporner.model.** { *; }
+-keepclassmembers class com.offpolice.eporner.model.** { *; }
+-keep class com.offpolice.eporner.model.*JsonAdapter { *; }
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Retrofit & OkHttp rules
+-keepattributes Signature, InnerClasses, EnclosingMethod
+-keepattributes *Annotation*
+-dontwarn okhttp3.**
+-dontwarn retrofit2.**
+-keep class retrofit2.** { *; }
+-keepclasseswithmembers class * {
+    @retrofit2.http.* <methods>;
+}
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Media3 / ExoPlayer rules
+-keep class androidx.media3.common.** { *; }
+-keep class androidx.media3.exoplayer.** { *; }
+-keep class androidx.media3.ui.** { *; }
+-dontwarn androidx.media3.**
+
+# Chaquopy rules
+-keep class com.chaquo.python.** { *; }
+-dontwarn com.chaquo.python.**
+
+# Coil rules
+-keep class coil.** { *; }
+-dontwarn coil.**
+
+# Kotlin Coroutines
+-keepclassmembers class kotlinx.coroutines.** { *; }
+-dontwarn kotlinx.coroutines.**
+

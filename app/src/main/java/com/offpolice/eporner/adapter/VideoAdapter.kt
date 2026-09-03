@@ -36,6 +36,15 @@ class VideoAdapter(
         notifyItemRangeInserted(startPosition, videos.size)
     }
 
+    fun getAllUrls(): Set<String> {
+        return videosList.mapNotNull { it.url }.toSet()
+    }
+
+    fun containsUrl(url: String?): Boolean {
+        if (url.isNullOrEmpty()) return false
+        return videosList.any { it.url == url }
+    }
+
     fun clear() {
         videosList.clear()
         isLoaderVisible = false
@@ -118,7 +127,7 @@ class VideoAdapter(
         RecyclerView.ViewHolder(binding.root) {
 
         fun bind(video: Video) {
-            binding.videoTitle.text = video.title ?: "Untitled"
+            binding.videoTitle.text = video.getFormattedTitle()
 
             val thumbSrc = video.thumbs?.firstOrNull()?.src
             if (!thumbSrc.isNullOrEmpty()) {

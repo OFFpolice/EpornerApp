@@ -222,19 +222,40 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
     ndk {
-      abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
+      abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86_64"))
     }
+    resourceConfigurations.addAll(listOf("en", "ru", "uk"))
   }
 
 
 
   signingConfigs {
     create("release") {
-      val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
-      storeFile = file(keystorePath)
-      storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = "upload"
-      keyPassword = System.getenv("KEY_PASSWORD")
+      val keystoreFile = file("${rootDir}/release.keystore")
+      if (!keystoreFile.exists()) {
+        println("Generating release.keystore automatically...")
+        try {
+          val rt = Runtime.getRuntime()
+          val pr = rt.exec(arrayOf(
+            "keytool", "-genkeypair", "-v",
+            "-keystore", keystoreFile.absolutePath,
+            "-alias", "releasekey",
+            "-keyalg", "RSA",
+            "-keysize", "2048",
+            "-validity", "10000",
+            "-storepass", "android",
+            "-keypass", "android",
+            "-dname", "CN=EPORNER, O=EPORNER, C=RU"
+          ))
+          pr.waitFor()
+        } catch (e: Exception) {
+          e.printStackTrace()
+        }
+      }
+      storeFile = keystoreFile
+      storePassword = "android"
+      keyAlias = "releasekey"
+      keyPassword = "android"
     }
     create("debugConfig") {
       storeFile = file("${rootDir}/debug.keystore")
@@ -246,10 +267,11 @@ android {
 
   buildTypes {
     release {
-      isCrunchPngs = false
-      isMinifyEnabled = false
+      isCrunchPngs = true
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      signingConfig = signingConfigs.getByName("debugConfig")
+      signingConfig = signingConfigs.getByName("release")
     }
     debug {
       signingConfig = signingConfigs.getByName("debugConfig")
@@ -271,6 +293,10 @@ configure<com.chaquo.python.ChaquopyExtension> {
     version = "3.10"
     pip {
       install("yt-dlp==2026.6.9")
+    }
+    pyc {
+      src = true
+      pip = true
     }
   }
 }

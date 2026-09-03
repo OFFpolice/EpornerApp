@@ -269,66 +269,6 @@
                 android:textSize="15sp" />
         </FrameLayout>
 
-        <!-- ABOUT SCREEN CONTENT -->
-        <ScrollView
-            android:id="@+id/aboutContainer"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@color/background"
-            android:visibility="gone"
-            android:scrollbars="none"
-            android:clipToPadding="false"
-            android:clickable="true"
-            android:focusable="true">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="24dp">
-
-                <TextView
-                    android:id="@+id/aboutInfoHeader"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="О приложении"
-                    android:textColor="@color/brand_red"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    android:layout_marginBottom="8dp"/>
-
-                <TextView
-                    android:id="@+id/aboutInfoText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Данное приложение предоставляет удобный поиск и просмотр легального взрослого контента с платформы EPORNER. Приложение поддерживает плавный полноэкранный плеер, сохранение видео в избранное, гибкую настройку тем и языков интерфейса.\n\nРазработано с акцентом на дизайн, быстродействие и конфиденциальность пользователя."
-                    android:textColor="@color/text_white"
-                    android:lineSpacingMultiplier="1.2"
-                    android:textSize="14sp" />
-                
-                <TextView
-                    android:id="@+id/aboutDisclaimerHeader"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Отказ от ответственности"
-                    android:textColor="@color/brand_red"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    android:layout_marginTop="24dp"
-                    android:layout_marginBottom="8dp"/>
-
-                <TextView
-                    android:id="@+id/aboutDisclaimerText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Все видео материалы предоставлены платформой EPORNER через открытый API. Приложение не хранит, не хостит и не передает защищенные авторским правом материалы. Пользователи должны соблюдать местное законодательство относительно доступа к совершеннолетнему контенту (18+)."
-                    android:textColor="@color/text_grey"
-                    android:lineSpacingMultiplier="1.2"
-                    android:textSize="12sp" />
-
-            </LinearLayout>
-        </ScrollView>
-
         <!-- SETTINGS SCREEN CONTENT -->
         <ScrollView
             android:id="@+id/settingsContainer"
@@ -360,7 +300,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?android:attr/selectableItemBackground"
-                    android:layout_marginBottom="16dp">
+                    android:layout_marginBottom="24dp">
 
                     <TextView
                         android:id="@+id/settingsLanguageHeader"
@@ -389,6 +329,543 @@
                         android:textSize="22sp"
                         android:textStyle="bold" />
                 </LinearLayout>
+
+                <TextView
+                    android:id="@+id/aboutInfoHeader"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="О нас"
+                    android:textColor="@color/brand_red"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dp"/>
+
+                <TextView
+                    android:id="@+id/aboutInfoText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Данное приложение предоставляет удобный поиск и просмотр легального медиа контента с платформы EPORNER. Приложение поддерживает плавный полноэкранный плеер, сохранение видео в избранное, гибкую настройку тем и языков интерфейса.\n\nРазработано с акцентом на дизайн, быстродействие и конфиденциальность пользователя."
+                    android:textColor="@color/text_white"
+                    android:lineSpacingMultiplier="1.2"
+                    android:textSize="14sp" />
+
+                <!-- DEV HEADER -->
+                <TextView
+                    android:id="@+id/aboutDevHeader"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Dev"
+                    android:textColor="@color/brand_red"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:layout_marginTop="24dp"
+                    android:layout_marginBottom="8dp"/>
+
+                <!-- Telegram Direct Dev Button -->
+                <LinearLayout
+                    android:id="@+id/btnAboutDevTelegram"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="@drawable/bg_language_item_unselected"
+                    android:backgroundTint="@color/card_background"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?android:attr/selectableItemBackground"
+                    android:layout_marginBottom="10dp">
+
+                    <FrameLayout
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="12dp"
+                        android:background="@drawable/bg_about_icon_container"
+                        android:backgroundTint="#1A2196F3">
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_telegram"
+                            app:tint="#FF2196F3" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Telegram contact"
+                        android:textColor="@color/text_white"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="➔"
+                        android:textColor="@color/text_muted"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <!-- Telegram Channel Dev Button -->
+                <LinearLayout
+                    android:id="@+id/btnAboutDevChannel"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="@drawable/bg_language_item_unselected"
+                    android:backgroundTint="@color/card_background"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?android:attr/selectableItemBackground"
+                    android:layout_marginBottom="10dp">
+
+                    <FrameLayout
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="12dp"
+                        android:background="@drawable/bg_about_icon_container"
+                        android:backgroundTint="#1A2196F3">
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_telegram"
+                            app:tint="#FF2196F3" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Telegram channel"
+                        android:textColor="@color/text_white"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="➔"
+                        android:textColor="@color/text_muted"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <!-- X Twitter Button -->
+                <LinearLayout
+                    android:id="@+id/btnAboutDevX"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="@drawable/bg_language_item_unselected"
+                    android:backgroundTint="@color/card_background"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?android:attr/selectableItemBackground"
+                    android:layout_marginBottom="10dp">
+
+                    <FrameLayout
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="12dp"
+                        android:background="@drawable/bg_about_icon_container"
+                        android:backgroundTint="#1AFFFFFF">
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_x_twitter"
+                            app:tint="#FFFFFFFF" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="X (Twitter)"
+                        android:textColor="@color/text_white"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="➔"
+                        android:textColor="@color/text_muted"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <!-- Instagram Button -->
+                <LinearLayout
+                    android:id="@+id/btnAboutDevInstagram"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="@drawable/bg_language_item_unselected"
+                    android:backgroundTint="@color/card_background"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?android:attr/selectableItemBackground"
+                    android:layout_marginBottom="20dp">
+
+                    <FrameLayout
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="12dp"
+                        android:background="@drawable/bg_about_icon_container"
+                        android:backgroundTint="#1AE1306C">
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_instagram"
+                            app:tint="#FFE1306C" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Instagram"
+                        android:textColor="@color/text_white"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="➔"
+                        android:textColor="@color/text_muted"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+
+                <!-- AD HEADER -->
+                <TextView
+                    android:id="@+id/aboutAdHeader"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="AD"
+                    android:textColor="@color/brand_red"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dp"/>
+
+                <!-- Telegram search engine bot Button -->
+                <LinearLayout
+                    android:id="@+id/btnAboutAdBot"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="@drawable/bg_language_item_unselected"
+                    android:backgroundTint="@color/card_background"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?android:attr/selectableItemBackground"
+                    android:layout_marginBottom="10dp">
+
+                    <FrameLayout
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="12dp"
+                        android:background="@drawable/bg_about_icon_container"
+                        android:backgroundTint="#1A2196F3">
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_telegram"
+                            app:tint="#FF2196F3" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="JISOU - telegram search engine"
+                        android:textColor="@color/text_white"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="➔"
+                        android:textColor="@color/text_muted"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <!-- Telegram search chat 1 Button -->
+                <LinearLayout
+                    android:id="@+id/btnAboutAdChat1"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="@drawable/bg_language_item_unselected"
+                    android:backgroundTint="@color/card_background"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?android:attr/selectableItemBackground"
+                    android:layout_marginBottom="10dp">
+
+                    <FrameLayout
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="12dp"
+                        android:background="@drawable/bg_about_icon_container"
+                        android:backgroundTint="#1A2196F3">
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_telegram"
+                            app:tint="#FF2196F3" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Search chat №1"
+                        android:textColor="@color/text_white"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="➔"
+                        android:textColor="@color/text_muted"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <!-- Telegram search chat 2 Button -->
+                <LinearLayout
+                    android:id="@+id/btnAboutAdChat2"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="@drawable/bg_language_item_unselected"
+                    android:backgroundTint="@color/card_background"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?android:attr/selectableItemBackground"
+                    android:layout_marginBottom="10dp">
+
+                    <FrameLayout
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="12dp"
+                        android:background="@drawable/bg_about_icon_container"
+                        android:backgroundTint="#1A2196F3">
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_telegram"
+                            app:tint="#FF2196F3" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Search chat №2"
+                        android:textColor="@color/text_white"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="➔"
+                        android:textColor="@color/text_muted"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <!-- Telegram Channel Asian Cosplay Button -->
+                <LinearLayout
+                    android:id="@+id/btnAboutAdCosplay"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="@drawable/bg_language_item_unselected"
+                    android:backgroundTint="@color/card_background"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?android:attr/selectableItemBackground"
+                    android:layout_marginBottom="10dp">
+
+                    <FrameLayout
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="12dp"
+                        android:background="@drawable/bg_about_icon_container"
+                        android:backgroundTint="#1A2196F3">
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_telegram"
+                            app:tint="#FF2196F3" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Asian Cosplay"
+                        android:textColor="@color/text_white"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="➔"
+                        android:textColor="@color/text_muted"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <!-- Telegram Channel Link NSFW Button -->
+                <LinearLayout
+                    android:id="@+id/btnAboutAdNsfw"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="@drawable/bg_language_item_unselected"
+                    android:backgroundTint="@color/card_background"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?android:attr/selectableItemBackground"
+                    android:layout_marginBottom="20dp">
+
+                    <FrameLayout
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="12dp"
+                        android:background="@drawable/bg_about_icon_container"
+                        android:backgroundTint="#1A2196F3">
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_telegram"
+                            app:tint="#FF2196F3" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Link NSFW"
+                        android:textColor="@color/text_white"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="➔"
+                        android:textColor="@color/text_muted"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+
+                <!-- API HEADER -->
+                <TextView
+                    android:id="@+id/aboutApiHeader"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="API"
+                    android:textColor="@color/brand_red"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dp"/>
+
+                <!-- EPORNER API Button -->
+                <LinearLayout
+                    android:id="@+id/btnAboutApi"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:background="@drawable/bg_language_item_unselected"
+                    android:backgroundTint="@color/card_background"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?android:attr/selectableItemBackground"
+                    android:layout_marginBottom="24dp">
+
+                    <FrameLayout
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="12dp"
+                        android:background="@drawable/bg_about_icon_container"
+                        android:backgroundTint="@color/brand_red">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:text="E"
+                            android:textColor="@color/white"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="EPORNER API"
+                        android:textColor="@color/text_white"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="➔"
+                        android:textColor="@color/text_muted"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/aboutDisclaimerHeader"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Отказ от ответственности"
+                    android:textColor="@color/brand_red"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:layout_marginTop="24dp"
+                    android:layout_marginBottom="8dp"/>
+
+                <TextView
+                    android:id="@+id/aboutDisclaimerText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Все видеоматериалы предоставлены платформой EPORNER через открытый API. Приложение не хранит, не хостит и не передает защищенные авторским правом материалы. Пользователи должны соблюдать местное законодательство относительно доступа к контенту."
+                    android:textColor="@color/text_grey"
+                    android:lineSpacingMultiplier="1.2"
+                    android:textSize="12sp" />
 
             </LinearLayout>
         </ScrollView>
@@ -642,7 +1119,7 @@
             android:layout_height="48dp"
             android:layout_gravity="bottom|end"
             android:layout_marginEnd="16dp"
-            android:layout_marginBottom="16dp"
+            android:layout_marginBottom="6dp"
             android:background="@drawable/bg_telegram_button"
             android:clickable="true"
             android:focusable="true"
@@ -668,7 +1145,7 @@
             android:layout_height="48dp"
             android:layout_gravity="bottom|start"
             android:layout_marginStart="16dp"
-            android:layout_marginBottom="16dp"
+            android:layout_marginBottom="6dp"
             android:background="@drawable/bg_telegram_button"
             android:clickable="true"
             android:focusable="true"
@@ -687,16 +1164,20 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- BOTTOM NAVIGATION BAR -->
+        <!-- FLOATING TELEGRAM STYLE BOTTOM NAVIGATION BAR -->
         <LinearLayout
             android:id="@+id/bottomNavBar"
             android:layout_width="match_parent"
-            android:layout_height="64dp"
+            android:layout_height="58dp"
             android:layout_gravity="bottom"
+            android:layout_marginHorizontal="64dp"
+            android:layout_marginBottom="6dp"
             android:orientation="horizontal"
-            android:background="@color/black"
-            android:elevation="8dp"
-            android:gravity="center_vertical">
+            android:background="@drawable/bg_floating_navbar"
+            android:elevation="12dp"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="4dp"
+            android:paddingVertical="3dp">
 
             <!-- Home Tab -->
             <LinearLayout
@@ -706,23 +1187,35 @@
                 android:layout_weight="1"
                 android:orientation="vertical"
                 android:gravity="center"
-                android:background="?android:attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true">
-                <ImageView
-                    android:id="@+id/ivTabHome"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_home"
-                    app:tint="@color/brand_red"/>
-                <TextView
-                    android:id="@+id/tvTabHome"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Главная"
-                    android:textColor="@color/brand_red"
-                    android:textSize="11sp"
-                    android:layout_marginTop="2dp"/>
+                <LinearLayout
+                    android:id="@+id/pillHome"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginHorizontal="2dp"
+                    android:layout_marginVertical="2dp"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:paddingHorizontal="4dp"
+                    android:paddingVertical="3dp"
+                    android:background="@drawable/bg_nav_pill_active">
+                    <ImageView
+                        android:id="@+id/ivTabHome"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@drawable/ic_home"
+                        app:tint="#E50914"/>
+                    <TextView
+                        android:id="@+id/tvTabHome"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Главная"
+                        android:textColor="#E50914"
+                        android:textSize="10sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:layout_marginTop="1dp"/>
+                </LinearLayout>
             </LinearLayout>
 
             <!-- Favorites Tab -->
@@ -733,51 +1226,36 @@
                 android:layout_weight="1"
                 android:orientation="vertical"
                 android:gravity="center"
-                android:background="?android:attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true">
-                <ImageView
-                    android:id="@+id/ivTabFavorites"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_heart"
-                    app:tint="@color/text_grey"/>
-                <TextView
-                    android:id="@+id/tvTabFavorites"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Избранное"
-                    android:textColor="@color/text_grey"
-                    android:textSize="11sp"
-                    android:layout_marginTop="2dp"/>
+                <LinearLayout
+                    android:id="@+id/pillFavorites"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginHorizontal="2dp"
+                    android:layout_marginVertical="2dp"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:paddingHorizontal="4dp"
+                    android:paddingVertical="3dp">
+                    <ImageView
+                        android:id="@+id/ivTabFavorites"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@drawable/ic_heart_outline"
+                        app:tint="#7F8C99"/>
+                    <TextView
+                        android:id="@+id/tvTabFavorites"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Избранное"
+                        android:textColor="#7F8C99"
+                        android:textSize="10sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:layout_marginTop="1dp"/>
+                </LinearLayout>
             </LinearLayout>
 
-            <!-- About Tab -->
-            <LinearLayout
-                android:id="@+id/tabAbout"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:gravity="center"
-                android:background="?android:attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true">
-                <ImageView
-                    android:id="@+id/ivTabAbout"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_info"
-                    app:tint="@color/text_grey"/>
-                <TextView
-                    android:id="@+id/tvTabAbout"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="О нас"
-                    android:textColor="@color/text_grey"
-                    android:textSize="11sp"
-                    android:layout_marginTop="2dp"/>
-            </LinearLayout>
 
             <!-- Settings Tab -->
             <LinearLayout
@@ -787,23 +1265,34 @@
                 android:layout_weight="1"
                 android:orientation="vertical"
                 android:gravity="center"
-                android:background="?android:attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true">
-                <ImageView
-                    android:id="@+id/ivTabSettings"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_settings"
-                    app:tint="@color/text_grey"/>
-                <TextView
-                    android:id="@+id/tvTabSettings"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Настройки"
-                    android:textColor="@color/text_grey"
-                    android:textSize="11sp"
-                    android:layout_marginTop="2dp"/>
+                <LinearLayout
+                    android:id="@+id/pillSettings"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginHorizontal="2dp"
+                    android:layout_marginVertical="2dp"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:paddingHorizontal="4dp"
+                    android:paddingVertical="3dp">
+                    <ImageView
+                        android:id="@+id/ivTabSettings"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@drawable/ic_settings_outline"
+                        app:tint="#7F8C99"/>
+                    <TextView
+                        android:id="@+id/tvTabSettings"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Настройки"
+                        android:textColor="#7F8C99"
+                        android:textSize="10sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:layout_marginTop="1dp"/>
+                </LinearLayout>
             </LinearLayout>
 
         </LinearLayout>
@@ -976,6 +1465,67 @@
                                         android:focusable="false" />
                                 </LinearLayout>
 
+                                <!-- Gesture Feedback Overlay (Brightness/Volume) -->
+                                <LinearLayout
+                                    android:id="@+id/gestureFeedbackOverlay"
+                                    android:layout_width="110dp"
+                                    android:layout_height="90dp"
+                                    android:layout_gravity="center"
+                                    android:background="@drawable/bg_about_icon_container"
+                                    android:backgroundTint="#CC000000"
+                                    android:gravity="center"
+                                    android:orientation="vertical"
+                                    android:padding="12dp"
+                                    android:clickable="false"
+                                    android:focusable="false"
+                                    android:visibility="gone">
+
+                                    <ImageView
+                                        android:id="@+id/gestureFeedbackIcon"
+                                        android:layout_width="32dp"
+                                        android:layout_height="32dp"
+                                        android:src="@drawable/ic_brightness"
+                                        android:clickable="false"
+                                        android:focusable="false"
+                                        app:tint="@color/white" />
+
+                                    <TextView
+                                        android:id="@+id/gestureFeedbackText"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dp"
+                                        android:text="50%"
+                                        android:textColor="@color/white"
+                                        android:textSize="14sp"
+                                        android:textStyle="bold"
+                                        android:clickable="false"
+                                        android:focusable="false" />
+                                </LinearLayout>
+
+                                <!-- Lock button overlay -->
+                                <FrameLayout
+                                    android:id="@+id/playerLockButtonContainer"
+                                    android:layout_width="42dp"
+                                    android:layout_height="42dp"
+                                    android:layout_gravity="top|end"
+                                    android:layout_marginTop="16dp"
+                                    android:layout_marginEnd="16dp"
+                                    android:background="@drawable/bg_about_icon_container"
+                                    android:backgroundTint="#80000000"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:visibility="visible">
+
+                                    <ImageView
+                                        android:id="@+id/playerLockIcon"
+                                        android:layout_width="22dp"
+                                        android:layout_height="22dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/ic_lock_open"
+                                        app:tint="@color/white"
+                                        android:contentDescription="Lock Player Screen" />
+                                </FrameLayout>
+
                             </androidx.media3.ui.PlayerView>
 
                             <!-- Resolving link overlay -->
@@ -994,21 +1544,52 @@
                                     android:indeterminateTint="@color/brand_red" />
                             </LinearLayout>
 
+                            <!-- Video Preview Thumbnail Overlay -->
+                            <FrameLayout
+                                android:id="@+id/playerPreviewContainer"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:background="@color/black"
+                                android:clickable="true"
+                                android:focusable="true">
+
+                                <ImageView
+                                    android:id="@+id/playerPreviewImage"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:scaleType="centerCrop"
+                                    android:contentDescription="Video Preview" />
+
+                                <FrameLayout
+                                    android:layout_width="64dp"
+                                    android:layout_height="64dp"
+                                    android:layout_gravity="center"
+                                    android:background="@drawable/bg_about_icon_container"
+                                    android:backgroundTint="#CC000000">
+
+                                    <ImageView
+                                        android:layout_width="32dp"
+                                        android:layout_height="32dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/ic_play"
+                                        app:tint="@color/white"
+                                        android:contentDescription="Play" />
+                                </FrameLayout>
+                            </FrameLayout>
+
                         </com.offpolice.eporner.AspectFrameLayout>
 
                     </FrameLayout>
 
                 </androidx.cardview.widget.CardView>
 
-                <!-- Title Card -->
+                <!-- Title & Actions Container -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="16dp"
                     android:layout_marginBottom="16dp"
-                    android:background="@drawable/bg_video_card"
-                    android:orientation="vertical"
-                    android:padding="14dp">
+                    android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/modalTitle"
@@ -1020,7 +1601,7 @@
                         android:textStyle="normal"
                         android:lineSpacingMultiplier="1.2" />
 
-                    <Button
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnToggleFavorite"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -1032,10 +1613,16 @@
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:paddingVertical="10dp"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        app:icon="@drawable/ic_heart"
+                        app:iconPadding="10dp"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/white"
                         android:textAllCaps="false"
                         style="?android:attr/borderlessButtonStyle" />
 
-                    <Button
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/copyLinksBtn"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -1047,6 +1634,12 @@
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:paddingVertical="10dp"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        app:icon="@drawable/ic_copy"
+                        app:iconPadding="10dp"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/white"
                         android:textAllCaps="false"
                         style="?android:attr/borderlessButtonStyle" />
 
@@ -1088,6 +1681,61 @@
                             android:textSize="12sp"
                             android:textStyle="bold"
                             android:paddingVertical="10dp"
+                            android:textAllCaps="false"
+                            style="?android:attr/borderlessButtonStyle" />
+
+                    </LinearLayout>
+
+                    <!-- Download Buttons Section: Video and Cover -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <!-- Download Video Button -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnModalDownloadVideo"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/bg_search_button"
+                            app:backgroundTint="@null"
+                            android:text="Скачать видео"
+                            android:textColor="@color/white"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:paddingVertical="10dp"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            app:icon="@drawable/ic_download"
+                            app:iconPadding="6dp"
+                            app:iconGravity="textStart"
+                            app:iconTint="@color/white"
+                            android:textAllCaps="false"
+                            style="?android:attr/borderlessButtonStyle" />
+
+                        <!-- Download Cover Button -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnModalDownloadCover"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="6dp"
+                            android:background="@drawable/bg_search_button"
+                            app:backgroundTint="@null"
+                            android:text="Скачать обложку"
+                            android:textColor="@color/white"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:paddingVertical="10dp"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            app:icon="@drawable/ic_image"
+                            app:iconPadding="6dp"
+                            app:iconGravity="textStart"
+                            app:iconTint="@color/white"
                             android:textAllCaps="false"
                             style="?android:attr/borderlessButtonStyle" />
 

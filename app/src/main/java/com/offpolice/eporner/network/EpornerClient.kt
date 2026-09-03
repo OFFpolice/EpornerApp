@@ -1,14 +1,18 @@
 package com.offpolice.eporner.network
 
+import android.content.Context
 import com.offpolice.eporner.model.EpornerResponse
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import okhttp3.Cache
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Query
+import java.io.File
+import java.util.concurrent.TimeUnit
 
 interface EpornerApiService {
     @GET("api/v2/video/search/")
@@ -33,13 +37,30 @@ object EpornerClient {
             .build()
     }
 
-    private val okHttpClient by lazy {
-        val loggingInterceptor = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BASIC
+    private var clientCache: Cache? = null
+
+    fun initCache(context: Context) {
+        if (clientCache == null) {
+            try {
+                val cacheDir = File(context.cacheDir, "http_cache")
+                clientCache = Cache(cacheDir, 10 * 1024 * 1024L)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
-        OkHttpClient.Builder()
+    }
+
+    val okHttpClient: OkHttpClient by lazy {
+        val loggingInterceptor = HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.NONE
+        }
+        val builder = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
             .addInterceptor(loggingInterceptor)
-            .build()
+
+        clientCache?.let { builder.cache(it) }
+        builder.build()
     }
 
     val apiService: EpornerApiService by lazy {
