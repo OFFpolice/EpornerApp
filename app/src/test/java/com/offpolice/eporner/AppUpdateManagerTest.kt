@@ -49,4 +49,21 @@ class AppUpdateManagerTest {
         )
         assertNull(AppUpdateManager.selectApkAsset(noApkRelease))
     }
+
+    @Test
+    fun `sanitizeReleaseNotes removes urls and full changelog lines`() {
+        val raw = """
+            ## What's Changed
+            * Fix player bug by @dev in https://github.com/user/repo/pull/12
+            * See [details](https://github.com/user/repo/issues/5)
+
+            **Full Changelog**: https://github.com/user/repo/compare/v1.0.0...v1.0.1
+        """.trimIndent()
+
+        val cleaned = AppUpdateManager.sanitizeReleaseNotes(raw)
+        assertFalse(cleaned.contains("http"))
+        assertFalse(cleaned.contains("Full Changelog"))
+        assertTrue(cleaned.contains("Fix player bug by @dev"))
+        assertTrue(cleaned.contains("See details"))
+    }
 }

@@ -268,6 +268,31 @@ object AppUpdateManager {
         }
     }
 
+    fun sanitizeReleaseNotes(rawBody: String?): String {
+        if (rawBody.isNullOrBlank()) return ""
+        val lines = rawBody.lines()
+            .mapNotNull { line ->
+                val trimmed = line.trim()
+                if (trimmed.contains("Full Changelog", ignoreCase = true)) {
+                    return@mapNotNull null
+                }
+                var cleaned = trimmed
+                    .replace(Regex("\\[([^\\]]+)]\\(https?://[^)]+\\)"), "$1")
+                    .replace(Regex("\\s+in\\s+https?://\\S+"), "")
+                    .replace(Regex("https?://\\S+"), "")
+                    .replace("**", "")
+                    .trim()
+                if (cleaned == "*" || cleaned == "-") {
+                    return@mapNotNull null
+                }
+                cleaned
+            }
+            .joinToString("\n")
+            .replace(Regex("\n{3,}"), "\n\n")
+            .trim()
+        return lines
+    }
+
     fun formatBytes(bytes: Long): String {
         if (bytes <= 0L) return ""
         val mb = bytes / (1024.0 * 1024.0)

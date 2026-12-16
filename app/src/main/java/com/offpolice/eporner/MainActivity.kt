@@ -3318,8 +3318,8 @@ class MainActivity : AppCompatActivity() {
         dialogBinding.updateDialogSize.text = sizeStr
         dialogBinding.updateDialogSize.visibility = if (sizeStr.isNotBlank()) View.VISIBLE else View.GONE
 
-        val notesText = update.release.body?.trim().takeIf { !it.isNullOrEmpty() }
-            ?: getLocalizedText("update_release_notes_empty", resolvedCode)
+        val notesText = AppUpdateManager.sanitizeReleaseNotes(update.release.body)
+            .ifBlank { getLocalizedText("update_release_notes_empty", resolvedCode) }
         dialogBinding.updateDialogNotes.text = notesText
 
         dialogBinding.btnUpdateLater.text = getLocalizedText("update_action_later", resolvedCode)
@@ -3349,16 +3349,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             if (apkAsset == null) {
-                val htmlUrl = update.release.htmlUrl
-                if (!htmlUrl.isNullOrBlank()) {
-                    try {
-                        startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(htmlUrl)))
-                    } catch (_: Exception) {
-                        Toast.makeText(this, getLocalizedText("update_no_apk_asset", resolvedCode), Toast.LENGTH_SHORT).show()
-                    }
-                } else {
-                    Toast.makeText(this, getLocalizedText("update_no_apk_asset", resolvedCode), Toast.LENGTH_SHORT).show()
-                }
+                Toast.makeText(this, getLocalizedText("update_no_apk_asset", resolvedCode), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
