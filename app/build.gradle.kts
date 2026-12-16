@@ -159,7 +159,6 @@ buildscript {
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.google.devtools.ksp)
-  alias(libs.plugins.secrets)
 }
 
 // Reflective fix for Chaquopy getApplicationVariants and Project.exec/javaexec in Gradle 9
@@ -339,13 +338,6 @@ configure<com.chaquo.python.ChaquopyExtension> {
   }
 }
 
-// Configure the Secrets Gradle Plugin to use .env and .env.example files
-// to match the convention used in Web projects.
-secrets {
-  propertiesFileName = ".env"
-  defaultPropertiesFileName = ".env.example"
-}
-
 dependencies {
   implementation(libs.androidx.core.splashscreen)
   implementation(libs.androidx.appcompat)
@@ -373,42 +365,38 @@ dependencies {
   "ksp"(libs.moshi.kotlin.codegen)
 }
 
-tasks.register("copyApkToRoot") {
+tasks.register("copyApkToBuildOutputs") {
     group = "build"
-    description = "Copies the assembled debug APK to the project root"
+    description = "Copies the assembled debug APK to .build-outputs"
     
     val src = layout.buildDirectory.file("outputs/apk/debug/app-debug.apk")
-    val dest = file("${rootDir}/eporner-debug.apk")
     val destBuildOutputs = file("${rootDir}/.build-outputs/app-debug.apk")
     
     inputs.file(src)
-    outputs.file(dest)
+    outputs.file(destBuildOutputs)
     
     doLast {
         val srcFile = src.get().asFile
         if (srcFile.exists()) {
-            srcFile.copyTo(dest, overwrite = true)
             destBuildOutputs.parentFile?.mkdirs()
             srcFile.copyTo(destBuildOutputs, overwrite = true)
         }
     }
 }
 
-tasks.register("copyReleaseApkToRoot") {
+tasks.register("copyReleaseApkToBuildOutputs") {
     group = "build"
-    description = "Copies the assembled release APK to the project root"
+    description = "Copies the assembled release APK to .build-outputs"
     
     val src = layout.buildDirectory.file("outputs/apk/release/app-release.apk")
-    val dest = file("${rootDir}/eporner-release.apk")
     val destBuildOutputs = file("${rootDir}/.build-outputs/app-release.apk")
     
     inputs.file(src)
-    outputs.file(dest)
+    outputs.file(destBuildOutputs)
     
     doLast {
         val srcFile = src.get().asFile
         if (srcFile.exists()) {
-            srcFile.copyTo(dest, overwrite = true)
             destBuildOutputs.parentFile?.mkdirs()
             srcFile.copyTo(destBuildOutputs, overwrite = true)
         }
@@ -416,7 +404,7 @@ tasks.register("copyReleaseApkToRoot") {
 }
 
 afterEvaluate {
-    tasks.findByName("assembleDebug")?.finalizedBy("copyApkToRoot")
-    tasks.findByName("assembleRelease")?.finalizedBy("copyReleaseApkToRoot")
+    tasks.findByName("assembleDebug")?.finalizedBy("copyApkToBuildOutputs")
+    tasks.findByName("assembleRelease")?.finalizedBy("copyReleaseApkToBuildOutputs")
 }
 

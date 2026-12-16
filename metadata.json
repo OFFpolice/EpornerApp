@@ -1,6 +1,0 @@
-{
-  "name": "EPORNER",
-  "description": "Video search app replicating the premium HTML experience, built on standard Android XML Views and Kotlin.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
