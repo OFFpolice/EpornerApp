@@ -14,4 +14,6 @@
     <color name="border">#E0E0E0</color>
     <color name="clear_btn_bg">#CCCCCC</color>
     <color name="clear_btn_bg_pressed">#999999</color>
+    <color name="skeleton_base">#E2E2E6</color>
+    <color name="skeleton_item">#CECED2</color>
 </resources>

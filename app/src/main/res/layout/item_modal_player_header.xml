@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@color/black">
+
+    <!-- YouTube-style Clickable Video Title Header -->
+    <LinearLayout
+        android:id="@+id/modalTitleClickableArea"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="14dp"
+        android:paddingBottom="12dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:background="?android:attr/selectableItemBackground">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/modalTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                tools:text="Video title description goes here representation"
+                android:textColor="@color/text_white"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:lineSpacingMultiplier="1.2" />
+
+            <TextView
+                android:id="@+id/modalTitleMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                tools:text="10:14  •  ...ещё"
+                android:textColor="@color/text_grey"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/ivModalTitleChevron"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginStart="8dp"
+            android:src="@drawable/ic_chevron_down"
+            app:tint="@color/text_grey"
+            android:contentDescription="Expand video actions" />
+
+    </LinearLayout>
+
+    <!-- Collapsible Action Buttons (Hidden by default, shown on title tap like YouTube description) -->
+    <LinearLayout
+        android:id="@+id/modalActionsContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="14dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnToggleFavorite"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_search_button"
+            app:backgroundTint="@null"
+            android:text="Добавить в избранное"
+            android:textColor="@color/text_white"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:paddingVertical="10dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            app:icon="@drawable/ic_heart"
+            app:iconPadding="10dp"
+            app:iconGravity="textStart"
+            app:iconTint="@color/white"
+            android:textAllCaps="false"
+            style="?android:attr/borderlessButtonStyle" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/copyLinksBtn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_search_button"
+            app:backgroundTint="@null"
+            android:text="Скопировать ссылки"
+            android:textColor="@color/text_white"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:paddingVertical="10dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            app:icon="@drawable/ic_copy"
+            app:iconPadding="10dp"
+            app:iconGravity="textStart"
+            app:iconTint="@color/white"
+            android:textAllCaps="false"
+            style="?android:attr/borderlessButtonStyle" />
+
+        <!-- Bottom Buttons in modal: Search Chat and SOSO -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <!-- Search Chat Button -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnModalChineseSearchChat"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_telegram_button"
+                app:backgroundTint="@null"
+                android:text="Search chat"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:minHeight="44dp"
+                android:paddingVertical="10dp"
+                app:icon="@drawable/ic_telegram"
+                app:iconTint="@color/white"
+                app:iconSize="20dp"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                android:textAllCaps="false"
+                style="?android:attr/borderlessButtonStyle" />
+
+            <!-- SOSO Button -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnModalTelegramSearch"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_telegram_button"
+                app:backgroundTint="@null"
+                android:text="SOSO"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:minHeight="44dp"
+                android:paddingVertical="10dp"
+                app:icon="@drawable/ic_telegram"
+                app:iconTint="@color/white"
+                app:iconSize="20dp"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                android:textAllCaps="false"
+                style="?android:attr/borderlessButtonStyle" />
+
+        </LinearLayout>
+
+        <!-- Download Buttons Section: Video and Cover -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <!-- Download Video Button -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnModalDownloadVideo"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_search_button"
+                app:backgroundTint="@null"
+                android:text="Скачать видео"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:paddingVertical="10dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                app:icon="@drawable/ic_download"
+                app:iconPadding="6dp"
+                app:iconGravity="textStart"
+                app:iconTint="@color/white"
+                android:textAllCaps="false"
+                style="?android:attr/borderlessButtonStyle" />
+
+            <!-- Download Cover Button -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnModalDownloadCover"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_search_button"
+                app:backgroundTint="@null"
+                android:text="Скачать обложку"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:paddingVertical="10dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                app:icon="@drawable/ic_image"
+                app:iconPadding="6dp"
+                app:iconGravity="textStart"
+                app:iconTint="@color/white"
+                android:textAllCaps="false"
+                style="?android:attr/borderlessButtonStyle" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- Subtle Divider -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/divider" />
+
+    <!-- Up Next / Related Feed Section Header -->
+    <TextView
+        android:id="@+id/modalRelatedHeaderTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="14dp"
+        android:paddingBottom="10dp"
+        android:text="@string/modal_related_videos"
+        android:textColor="@color/text_white"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+</LinearLayout>

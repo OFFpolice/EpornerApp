@@ -71,65 +71,131 @@
                 android:indeterminateTint="@color/brand_red"
                 android:visibility="gone" />
 
-            <!-- SEARCH HISTORY CONTAINER -->
+        </FrameLayout>
+
+        <!-- SEARCH SCREEN CONTENT -->
+        <FrameLayout
+            android:id="@+id/searchScreenContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/background"
+            android:visibility="gone">
+
             <LinearLayout
-                android:id="@+id/searchHistoryContainer"
+                android:id="@+id/searchContentLayout"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="vertical"
-                android:background="@color/background"
-                android:visibility="gone"
-                android:clickable="true"
-                android:focusable="true">
+                android:orientation="vertical">
 
-                <LinearLayout
+                <!-- Search Screen Body: Results and History -->
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:paddingHorizontal="20dp"
-                    android:paddingTop="16dp"
-                    android:paddingBottom="12dp">
+                    android:layout_height="match_parent">
 
+                    <!-- RV for Search Results Grid -->
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/searchRecyclerView"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:padding="16dp"
+                        android:clipToPadding="false"
+                        android:scrollbars="vertical" />
+
+                    <!-- Search Loading Indicator -->
+                    <ProgressBar
+                        android:id="@+id/searchLoadingLayout"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_gravity="center"
+                        android:indeterminateTint="@color/brand_red"
+                        android:visibility="gone" />
+
+                    <!-- Search No Results Message -->
                     <TextView
-                        android:id="@+id/searchHistoryTitle"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="История поиска"
-                        android:textColor="@color/brand_red"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/btnClearHistory"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Очистить всё"
-                        android:textColor="@color/text_grey"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?android:attr/selectableItemBackground"
-                        android:padding="4dp" />
-                </LinearLayout>
-
-                <ScrollView
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:paddingHorizontal="16dp"
-                    android:fillViewport="true">
-
-                    <LinearLayout
-                        android:id="@+id/searchHistoryItemsContainer"
+                        android:id="@+id/searchNoResultsMessage"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical" />
-                </ScrollView>
-            </LinearLayout>
+                        android:layout_gravity="center"
+                        android:paddingHorizontal="16dp"
+                        android:gravity="center"
+                        android:text="No videos found"
+                        android:textColor="@color/text_grey"
+                        android:textSize="15sp"
+                        android:visibility="gone" />
 
+                    <!-- Search Error Message -->
+                    <TextView
+                        android:id="@+id/searchErrorMessage"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:paddingHorizontal="16dp"
+                        android:gravity="center"
+                        android:text="Something went wrong. Try again."
+                        android:textColor="#FF4D4D"
+                        android:textSize="15sp"
+                        android:visibility="gone" />
+
+                    <!-- SEARCH HISTORY CONTAINER -->
+                    <LinearLayout
+                        android:id="@+id/searchHistoryContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:orientation="vertical"
+                        android:background="@color/background"
+                        android:visibility="gone"
+                        android:clickable="true"
+                        android:focusable="true">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="20dp"
+                            android:paddingTop="12dp"
+                            android:paddingBottom="8dp">
+
+                            <TextView
+                                android:id="@+id/searchHistoryTitle"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="История поиска"
+                                android:textColor="@color/brand_red"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/btnClearHistory"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Очистить всё"
+                                android:textColor="@color/text_grey"
+                                android:textSize="14sp"
+                                android:textStyle="bold"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:background="?android:attr/selectableItemBackground"
+                                android:padding="4dp" />
+                        </LinearLayout>
+
+                        <ScrollView
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:paddingHorizontal="16dp"
+                            android:fillViewport="true">
+
+                            <LinearLayout
+                                android:id="@+id/searchHistoryItemsContainer"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical" />
+                        </ScrollView>
+                    </LinearLayout>
+                </FrameLayout>
+            </LinearLayout>
         </FrameLayout>
 
         <!-- HEADER SECTION (Lies on Top in FrameLayout) -->
@@ -140,7 +206,7 @@
             android:orientation="vertical"
             android:paddingHorizontal="16dp"
             android:paddingTop="12dp"
-            android:paddingBottom="16dp"
+            android:paddingBottom="12dp"
             android:background="@color/background"
             android:elevation="4dp"
             android:clickable="true"
@@ -148,8 +214,8 @@
 
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginBottom="4dp">
+                android:layout_height="wrap_content"
+                android:minHeight="44dp">
 
                 <TextView
                     android:id="@+id/headerTitle"
@@ -161,68 +227,68 @@
                     android:textSize="22sp"
                     android:textStyle="bold"
                     android:gravity="center" />
-            </FrameLayout>
 
-            <LinearLayout
-                android:id="@+id/searchContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginTop="8dp">
-
-                <!-- Input Wrapper with Relative elements -->
-                <FrameLayout
-                    android:layout_width="0dp"
+                <!-- Search Input Bar (Shown instead of headerTitle in Search Section) -->
+                <LinearLayout
+                    android:id="@+id/searchContainer"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="10dp">
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:visibility="gone">
 
-                    <EditText
-                        android:id="@+id/searchInput"
-                        android:layout_width="match_parent"
+                    <!-- Input Wrapper with Relative elements -->
+                    <FrameLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_search_input"
-                        android:hint="Search videos..."
-                        android:textColorHint="@color/text_muted"
-                        android:textColor="@color/text_white"
-                        android:textSize="16sp"
-                        android:paddingVertical="14dp"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="42dp"
-                        android:singleLine="true"
-                        android:imeOptions="actionSearch"
-                        android:inputType="text"
-                        android:importantForAutofill="no" />
+                        android:layout_weight="1"
+                        android:layout_marginEnd="10dp">
 
-                    <TextView
-                        android:id="@+id/clearBtn"
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:layout_gravity="end|center_vertical"
-                        android:layout_marginEnd="12dp"
-                        android:background="@drawable/bg_clear_button"
-                        android:gravity="center"
-                        android:text="✕"
-                        android:textColor="@color/text_white"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        android:visibility="gone"
-                        android:clickable="true"
-                        android:focusable="true"/>
-                </FrameLayout>
+                        <EditText
+                            android:id="@+id/searchInput"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:background="@drawable/bg_search_input"
+                            android:hint="@string/search_hint"
+                            android:textColorHint="@color/text_muted"
+                            android:textColor="@color/text_white"
+                            android:textSize="15sp"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="42dp"
+                            android:singleLine="true"
+                            android:imeOptions="actionSearch"
+                            android:inputType="text"
+                            android:importantForAutofill="no" />
 
-                <ImageButton
-                    android:id="@+id/searchBtn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="@drawable/bg_search_button"
-                    android:src="@drawable/ic_search"
-                    android:scaleType="center"
-                    android:tint="@color/text_white"
-                    android:contentDescription="Search" />
+                        <TextView
+                            android:id="@+id/clearBtn"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:layout_gravity="end|center_vertical"
+                            android:layout_marginEnd="12dp"
+                            android:background="@drawable/bg_clear_button"
+                            android:gravity="center"
+                            android:text="✕"
+                            android:textColor="@color/text_white"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:visibility="gone"
+                            android:clickable="true"
+                            android:focusable="true"/>
+                    </FrameLayout>
 
-            </LinearLayout>
+                    <ImageButton
+                        android:id="@+id/searchBtn"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_search_button"
+                        android:src="@drawable/ic_search"
+                        android:scaleType="center"
+                        android:tint="@color/text_white"
+                        android:contentDescription="Search" />
+
+                </LinearLayout>
+            </FrameLayout>
         </LinearLayout>
 
         <!-- FAVORITES SCREEN CONTENT -->
@@ -287,6 +353,16 @@
                 android:orientation="vertical"
                 android:padding="24dp">
 
+                <TextView
+                    android:id="@+id/settingsSectionLanguageHeader"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Язык"
+                    android:textColor="@color/brand_red"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dp"/>
+
                 <!-- Clickable Language Row standard for Android apps -->
                 <LinearLayout
                     android:id="@+id/languageSettingRow"
@@ -307,7 +383,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Язык интерфейса"
+                        android:text="Язык"
                         android:textColor="@color/text_white"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -583,14 +659,15 @@
                             android:layout_height="18dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_telegram"
-                            app:tint="#FF2196F3" />
+                            app:tint="#FF2196F3"
+                            android:contentDescription="Telegram" />
                     </FrameLayout>
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="JISOU - telegram search engine"
+                        android:text="SOSO - telegram search engine"
                         android:textColor="@color/text_white"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -629,7 +706,8 @@
                             android:layout_height="18dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_telegram"
-                            app:tint="#FF2196F3" />
+                            app:tint="#FF2196F3"
+                            android:contentDescription="Telegram" />
                     </FrameLayout>
 
                     <TextView
@@ -662,7 +740,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?android:attr/selectableItemBackground"
-                    android:layout_marginBottom="10dp">
+                    android:layout_marginBottom="20dp">
 
                     <FrameLayout
                         android:layout_width="36dp"
@@ -675,7 +753,8 @@
                             android:layout_height="18dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_telegram"
-                            app:tint="#FF2196F3" />
+                            app:tint="#FF2196F3"
+                            android:contentDescription="Telegram" />
                     </FrameLayout>
 
                     <TextView
@@ -694,99 +773,6 @@
                         android:textColor="@color/text_muted"
                         android:textSize="14sp" />
                 </LinearLayout>
-
-                <!-- Telegram Channel Asian Cosplay Button -->
-                <LinearLayout
-                    android:id="@+id/btnAboutAdCosplay"
-                    android:layout_width="match_parent"
-                    android:layout_height="56dp"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:paddingHorizontal="16dp"
-                    android:background="@drawable/bg_language_item_unselected"
-                    android:backgroundTint="@color/card_background"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?android:attr/selectableItemBackground"
-                    android:layout_marginBottom="10dp">
-
-                    <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:layout_marginEnd="12dp"
-                        android:background="@drawable/bg_about_icon_container"
-                        android:backgroundTint="#1A2196F3">
-                        <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:layout_gravity="center"
-                            android:src="@drawable/ic_telegram"
-                            app:tint="#FF2196F3" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Asian Cosplay"
-                        android:textColor="@color/text_white"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="➔"
-                        android:textColor="@color/text_muted"
-                        android:textSize="14sp" />
-                </LinearLayout>
-
-                <!-- Telegram Channel Link NSFW Button -->
-                <LinearLayout
-                    android:id="@+id/btnAboutAdNsfw"
-                    android:layout_width="match_parent"
-                    android:layout_height="56dp"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:paddingHorizontal="16dp"
-                    android:background="@drawable/bg_language_item_unselected"
-                    android:backgroundTint="@color/card_background"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?android:attr/selectableItemBackground"
-                    android:layout_marginBottom="20dp">
-
-                    <FrameLayout
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:layout_marginEnd="12dp"
-                        android:background="@drawable/bg_about_icon_container"
-                        android:backgroundTint="#1A2196F3">
-                        <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:layout_gravity="center"
-                            android:src="@drawable/ic_telegram"
-                            app:tint="#FF2196F3" />
-                    </FrameLayout>
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Link NSFW"
-                        android:textColor="@color/text_white"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="➔"
-                        android:textColor="@color/text_muted"
-                        android:textSize="14sp" />
-                </LinearLayout>
-
 
                 <!-- API HEADER -->
                 <TextView
@@ -1090,6 +1076,154 @@
                                 android:gravity="center"
                                 android:visibility="gone" />
                         </LinearLayout>
+
+                        <!-- Japanese Row -->
+                        <LinearLayout
+                            android:id="@+id/sepLangItemJapanese"
+                            android:layout_width="match_parent"
+                            android:layout_height="64dp"
+                            android:layout_marginBottom="10dp"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="16dp"
+                            android:background="@drawable/bg_language_item_unselected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:backgroundTint="@color/card_background"
+                            android:foreground="?android:attr/selectableItemBackground">
+
+                            <TextView
+                                android:id="@+id/sepLangTextJapanese"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="日本語"
+                                android:textColor="@color/text_white"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/sepLangCheckJapanese"
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                android:text="✓"
+                                android:textSize="20sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/brand_red"
+                                android:gravity="center"
+                                android:visibility="gone" />
+                        </LinearLayout>
+
+                        <!-- Korean Row -->
+                        <LinearLayout
+                            android:id="@+id/sepLangItemKorean"
+                            android:layout_width="match_parent"
+                            android:layout_height="64dp"
+                            android:layout_marginBottom="10dp"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="16dp"
+                            android:background="@drawable/bg_language_item_unselected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:backgroundTint="@color/card_background"
+                            android:foreground="?android:attr/selectableItemBackground">
+
+                            <TextView
+                                android:id="@+id/sepLangTextKorean"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="한국어"
+                                android:textColor="@color/text_white"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/sepLangCheckKorean"
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                android:text="✓"
+                                android:textSize="20sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/brand_red"
+                                android:gravity="center"
+                                android:visibility="gone" />
+                        </LinearLayout>
+
+                        <!-- Simplified Chinese Row -->
+                        <LinearLayout
+                            android:id="@+id/sepLangItemChineseSimplified"
+                            android:layout_width="match_parent"
+                            android:layout_height="64dp"
+                            android:layout_marginBottom="10dp"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="16dp"
+                            android:background="@drawable/bg_language_item_unselected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:backgroundTint="@color/card_background"
+                            android:foreground="?android:attr/selectableItemBackground">
+
+                            <TextView
+                                android:id="@+id/sepLangTextChineseSimplified"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="简体中文"
+                                android:textColor="@color/text_white"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/sepLangCheckChineseSimplified"
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                android:text="✓"
+                                android:textSize="20sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/brand_red"
+                                android:gravity="center"
+                                android:visibility="gone" />
+                        </LinearLayout>
+
+                        <!-- Traditional Chinese Row -->
+                        <LinearLayout
+                            android:id="@+id/sepLangItemChineseTraditional"
+                            android:layout_width="match_parent"
+                            android:layout_height="64dp"
+                            android:layout_marginBottom="10dp"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="16dp"
+                            android:background="@drawable/bg_language_item_unselected"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:backgroundTint="@color/card_background"
+                            android:foreground="?android:attr/selectableItemBackground">
+
+                            <TextView
+                                android:id="@+id/sepLangTextChineseTraditional"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="繁體中文"
+                                android:textColor="@color/text_white"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/sepLangCheckChineseTraditional"
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                android:text="✓"
+                                android:textSize="20sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/brand_red"
+                                android:gravity="center"
+                                android:visibility="gone" />
+                        </LinearLayout>
                     </LinearLayout>
 
                 </LinearLayout>
@@ -1112,79 +1246,116 @@
             app:fabSize="normal"
             android:contentDescription="Наверх" />
 
-        <!-- TELEGRAM BOT LINK BUTTON -->
+        <!-- FLOATING TELEGRAM BUTTONS CONTAINER -->
         <LinearLayout
-            android:id="@+id/btnTelegramSearch"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:layout_gravity="bottom|end"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="6dp"
-            android:background="@drawable/bg_telegram_button"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?android:attr/selectableItemBackground"
-            android:gravity="center_vertical|center_horizontal"
-            android:paddingHorizontal="16dp"
-            android:visibility="gone"
-            android:orientation="horizontal">
+            android:id="@+id/telegramButtonsContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="16dp"
+            android:orientation="horizontal"
+            android:visibility="gone">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="JISOU - telegram search engine"
-                android:textColor="@color/white"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+            <!-- CHINESE SEARCH CHAT BUTTON -->
+            <LinearLayout
+                android:id="@+id/btnChineseSearchChat"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_telegram_button"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackground"
+                android:gravity="center_vertical|center_horizontal"
+                android:paddingHorizontal="10dp"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="8dp"
+                    android:src="@drawable/ic_telegram"
+                    app:tint="@color/white"
+                    android:contentDescription="Telegram" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Search chat"
+                    android:textColor="@color/white"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
+
+            <!-- TELEGRAM BOT LINK BUTTON (SOSO) -->
+            <LinearLayout
+                android:id="@+id/btnTelegramSearch"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_telegram_button"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackground"
+                android:gravity="center_vertical|center_horizontal"
+                android:paddingHorizontal="10dp"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="8dp"
+                    android:src="@drawable/ic_telegram"
+                    app:tint="@color/white"
+                    android:contentDescription="Telegram" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="SOSO"
+                    android:textColor="@color/white"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
+
         </LinearLayout>
 
-        <!-- CHINESE SEARCH CHAT BUTTON -->
-        <LinearLayout
-            android:id="@+id/btnChineseSearchChat"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:layout_gravity="bottom|start"
-            android:layout_marginStart="16dp"
-            android:layout_marginBottom="6dp"
-            android:background="@drawable/bg_telegram_button"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?android:attr/selectableItemBackground"
-            android:gravity="center_vertical|center_horizontal"
-            android:paddingHorizontal="16dp"
-            android:visibility="gone"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Chinese search chat"
-                android:textColor="@color/white"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+        <!-- SYSTEM NAVIGATION BAR BLUR BACKDROP (FOR 3-BUTTON NAVIGATION) -->
+        <View
+            android:id="@+id/systemNavBarBlur"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_system_navbar_blur"
+            android:visibility="gone" />
 
         <!-- FLOATING TELEGRAM STYLE BOTTOM NAVIGATION BAR -->
         <LinearLayout
             android:id="@+id/bottomNavBar"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="58dp"
-            android:layout_gravity="bottom"
-            android:layout_marginHorizontal="64dp"
-            android:layout_marginBottom="6dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="16dp"
             android:orientation="horizontal"
             android:background="@drawable/bg_floating_navbar"
             android:elevation="12dp"
             android:gravity="center_vertical"
-            android:paddingHorizontal="4dp"
+            android:paddingHorizontal="6dp"
             android:paddingVertical="3dp">
 
             <!-- Home Tab -->
             <LinearLayout
                 android:id="@+id/tabHome"
-                android:layout_width="0dp"
+                android:layout_width="68dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
                 android:orientation="vertical"
                 android:gravity="center"
                 android:clickable="true"
@@ -1214,16 +1385,56 @@
                         android:textColor="#E50914"
                         android:textSize="10sp"
                         android:fontFamily="sans-serif-medium"
-                        android:layout_marginTop="1dp"/>
+                        android:layout_marginTop="1dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"/>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Search Tab -->
+            <LinearLayout
+                android:id="@+id/tabSearch"
+                android:layout_width="68dp"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:clickable="true"
+                android:focusable="true">
+                <LinearLayout
+                    android:id="@+id/pillSearch"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginHorizontal="2dp"
+                    android:layout_marginVertical="2dp"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:paddingHorizontal="4dp"
+                    android:paddingVertical="3dp">
+                    <ImageView
+                        android:id="@+id/ivTabSearch"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@drawable/ic_search"
+                        app:tint="#7F8C99"/>
+                    <TextView
+                        android:id="@+id/tvTabSearch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Поиск"
+                        android:textColor="#7F8C99"
+                        android:textSize="10sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:layout_marginTop="1dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"/>
                 </LinearLayout>
             </LinearLayout>
 
             <!-- Favorites Tab -->
             <LinearLayout
                 android:id="@+id/tabFavorites"
-                android:layout_width="0dp"
+                android:layout_width="68dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
                 android:orientation="vertical"
                 android:gravity="center"
                 android:clickable="true"
@@ -1252,7 +1463,9 @@
                         android:textColor="#7F8C99"
                         android:textSize="10sp"
                         android:fontFamily="sans-serif-medium"
-                        android:layout_marginTop="1dp"/>
+                        android:layout_marginTop="1dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"/>
                 </LinearLayout>
             </LinearLayout>
 
@@ -1260,9 +1473,8 @@
             <!-- Settings Tab -->
             <LinearLayout
                 android:id="@+id/tabSettings"
-                android:layout_width="0dp"
+                android:layout_width="68dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
                 android:orientation="vertical"
                 android:gravity="center"
                 android:clickable="true"
@@ -1291,7 +1503,9 @@
                         android:textColor="#7F8C99"
                         android:textSize="10sp"
                         android:fontFamily="sans-serif-medium"
-                        android:layout_marginTop="1dp"/>
+                        android:layout_marginTop="1dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"/>
                 </LinearLayout>
             </LinearLayout>
 
@@ -1643,44 +1857,60 @@
                         android:textAllCaps="false"
                         style="?android:attr/borderlessButtonStyle" />
 
-                    <!-- Bottom Buttons in modal: JISOU and Chinese Search Chat -->
+                    <!-- Bottom Buttons in modal: Search Chat and SOSO -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:orientation="horizontal">
 
-                        <!-- JISOU Button -->
-                        <Button
-                            android:id="@+id/btnModalTelegramSearch"
+                        <!-- Search Chat Button -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnModalChineseSearchChat"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginEnd="6dp"
                             android:background="@drawable/bg_telegram_button"
                             app:backgroundTint="@null"
-                            android:text="JISOU"
+                            android:text="Search chat"
                             android:textColor="@color/white"
                             android:textSize="12sp"
                             android:textStyle="bold"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:minHeight="44dp"
                             android:paddingVertical="10dp"
+                            app:icon="@drawable/ic_telegram"
+                            app:iconTint="@color/white"
+                            app:iconSize="20dp"
+                            app:iconGravity="textStart"
+                            app:iconPadding="8dp"
                             android:textAllCaps="false"
                             style="?android:attr/borderlessButtonStyle" />
 
-                        <!-- Chinese Search Chat Button -->
-                        <Button
-                            android:id="@+id/btnModalChineseSearchChat"
+                        <!-- SOSO Button -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnModalTelegramSearch"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginStart="6dp"
                             android:background="@drawable/bg_telegram_button"
                             app:backgroundTint="@null"
-                            android:text="Chinese search chat"
+                            android:text="SOSO"
                             android:textColor="@color/white"
                             android:textSize="12sp"
                             android:textStyle="bold"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:minHeight="44dp"
                             android:paddingVertical="10dp"
+                            app:icon="@drawable/ic_telegram"
+                            app:iconTint="@color/white"
+                            app:iconSize="20dp"
+                            app:iconGravity="textStart"
+                            app:iconPadding="8dp"
                             android:textAllCaps="false"
                             style="?android:attr/borderlessButtonStyle" />
 

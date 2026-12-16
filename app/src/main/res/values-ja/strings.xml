@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EPORNER</string>
+    <string name="search_hint">動画を検索...</string>
+    <string name="loading_content">コンテンツを読み込み中...</string>
+    <string name="please_wait">お待ちください...</string>
+    <string name="enter_query">上の検索バーにキーワードを入力してください</string>
+    <string name="no_results">動画が見つかりませんでした</string>
+    <string name="error_msg">問題が発生しました。もう一度お試しください。</string>
+    <string name="reached_end">最後です — すべてのコンテンツを読み込みました</string>
+    <string name="copy_link">リンクをコピー</string>
+    <string name="add_favorites">お気に入りに追加</string>
+    <string name="remove_favorites">お気に入りから削除</string>
+    <string name="favorites_empty">お気に入りはまだ空です</string>
+    <string name="favorites_loading">お気に入りを読み込み中...</string>
+    <string name="loading_indicator_text">読み込み中...</string>
+    <string name="tab_home">ホーム</string>
+    <string name="tab_search">検索</string>
+    <string name="tab_favorites">お気に入り</string>
+    <string name="tab_about">アプリについて</string>
+    <string name="tab_settings">設定</string>
+    <string name="about_info_header">アプリについて</string>
+    <string name="about_info_text">このアプリはEPORNERプラットフォーム上の合法的なメディアコンテンツを簡単に検索・視聴できます。フルスクリーン再生、お気に入り保存、多言語インターフェースに対応しています。\n\nデザイン、パフォーマンス、プライバシーを重視して開発されました。</string>
+    <string name="about_disclaimer_header">免責事項</string>
+    <string name="about_disclaimer_text">すべての動画は公開EPORNER APIを通じて直接提供されています。当アプリは著作権保護された素材を保存・ホスト・配信しません。コンテンツの視聴については各地域の法令を遵守してください。</string>
+    <string name="about_dev_header">開発者</string>
+    <string name="about_ad_header">便利なリンク</string>
+    <string name="about_api_header">開発者向けAPI</string>
+    <string name="settings_language_header">言語</string>
+    <string name="settings_language_system">システム設定</string>
+    <string name="search_history_title">検索履歴</string>
+    <string name="clear_history">すべて消去</string>
+    <string name="select_quality_title">画質を選択</string>
+    <string name="download_video">動画をダウンロード</string>
+    <string name="download_cover">サムネイルをダウンロード</string>
+
+    <!-- Added Notification & Download messages -->
+    <string name="added_to_favorites">お気に入りに追加しました</string>
+    <string name="removed_from_favorites">お気に入りから削除しました</string>
+    <string name="link_copied">リンクをクリップボードにコピーしました</string>
+    <string name="download_started">ダウンロードを開始しました</string>
+    <string name="download_error">ダウンロードエラー</string>
+    <string name="could_not_open_link">リンクを開けませんでした</string>
+    <string name="link_not_found">リンクが見つかりません</string>
+    <string name="video_not_selected">動画が選択されていません</string>
+    <string name="quality_unavailable">ダウンロード可能な画質がありません</string>
+    <string name="cover_unavailable">ダウンロード可能なサムネイルがありません</string>
+    <string name="error_fetching_link_fallback">リンクの取得に失敗したため、標準プレーヤーを読み込みました</string>
+    <string name="quality_changed_to">画質を %1$s に変更しました</string>
+    <string name="error_changing_quality">画質の変更中にエラーが発生しました</string>
+    <string name="quality_unavailable_playback">この画質は利用できません</string>
+    <string name="playback_error">再生エラー</string>
+    <string name="download_started_path">ダウンロードを開始しました。保存先: Download/Eporner/%1$s</string>
+    <string name="search_history_empty">検索履歴は空です</string>
+    <string name="seek_seconds_left">-%1$d秒</string>
+    <string name="seek_seconds_right">+%1$d秒</string>
+    <string name="player_screen_locked">画面をロックしました</string>
+    <string name="player_screen_unlocked">画面ロックを解除しました</string>
+    <string name="chip_recommendations">おすすめ</string>
+    <string name="chip_popular">人気</string>
+    <string name="chip_latest">新着</string>
+    <string name="chip_top_rated">高評価</string>
+</resources>

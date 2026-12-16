@@ -34,3 +34,14 @@
 -keepclassmembers class kotlinx.coroutines.** { *; }
 -dontwarn kotlinx.coroutines.**
 
+# Keep R classes and fields for resource lookups
+-keepclassmembers class **.R$* {
+    public static <fields>;
+}
+-keep class **.R$* { *; }
+
+# Keep Moshi
+-dontwarn com.squareup.moshi.**
+-keep class com.squareup.moshi.** { *; }
+-keep interface com.squareup.moshi.** { *; }
+

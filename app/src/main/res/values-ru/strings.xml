@@ -15,6 +15,7 @@
     <string name="favorites_loading">Загрузка избранного...</string>
     <string name="loading_indicator_text">Загрузка...</string>
     <string name="tab_home">Главная</string>
+    <string name="tab_search">Поиск</string>
     <string name="tab_favorites">Избранное</string>
     <string name="tab_about">О нас</string>
     <string name="tab_settings">Настройки</string>
@@ -25,7 +26,7 @@
     <string name="about_dev_header">Разработчик</string>
     <string name="about_ad_header">Полезные ссылки</string>
     <string name="about_api_header">API для разработчиков</string>
-    <string name="settings_language_header">Язык интерфейса</string>
+    <string name="settings_language_header">Язык</string>
     <string name="settings_language_system">Системный</string>
     <string name="search_history_title">История поиска</string>
     <string name="clear_history">Очистить всё</string>
@@ -59,4 +60,7 @@
     <string name="chip_popular">Популярное</string>
     <string name="chip_latest">Свежее</string>
     <string name="chip_top_rated">Лучшее</string>
+    <string name="modal_more_expand">...ещё</string>
+    <string name="modal_less_collapse">Свернуть</string>
+    <string name="modal_related_videos">Следующие видео</string>
 </resources>

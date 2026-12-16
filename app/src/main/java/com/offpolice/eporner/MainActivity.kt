@@ -64,8 +64,14 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var videoAdapter: VideoAdapter
+    private lateinit var searchAdapter: VideoAdapter
     private lateinit var favoritesAdapter: VideoAdapter
+    private var searchQuery: String = ""
+    private var searchPage: Int = 1
+    private var isSearchLoading: Boolean = false
+    private var searchReachedEnd: Boolean = false
     private var isHeaderVisible: Boolean = true
+    private var isBottomNavVisible: Boolean = true
     private var isScrollToTopVisible = false
     private var currentLangCode = "system"
     private var currentTabName: String? = null
@@ -77,51 +83,6 @@ class MainActivity : AppCompatActivity() {
             .addLast(KotlinJsonAdapterFactory())
             .build()
     }
-
-    data class CategoryItem(
-        val id: String,
-        val titleEn: String,
-        val titleRu: String,
-        val queryKeyword: String,
-        val orderParam: String = "top-weekly"
-    )
-
-    private val siteCategories = listOf(
-        CategoryItem("recommendations", "Recommended", "Рекомендации", "all", "top-weekly"),
-        CategoryItem("popular", "Popular", "Популярное", "all", "top-monthly"),
-        CategoryItem("latest", "Latest", "Свежее", "all", "latest"),
-        CategoryItem("top_rated", "Top Rated", "Лучшее", "all", "top-rated"),
-        CategoryItem("4k", "4K Ultra HD", "4K Ultra HD", "4k"),
-        CategoryItem("hd", "1080p HD", "1080p HD", "hd"),
-        CategoryItem("amateur", "Amateur", "Любительское", "amateur"),
-        CategoryItem("asian", "Asian", "Азиатское", "asian"),
-        CategoryItem("japanese", "Japanese", "Японское", "japanese"),
-        CategoryItem("anal", "Anal", "Анал", "anal"),
-        CategoryItem("blowjob", "Blowjob", "Миннет", "blowjob"),
-        CategoryItem("big_tits", "Big Tits", "Большие груди", "big tits"),
-        CategoryItem("blonde", "Blonde", "Блондинки", "blonde"),
-        CategoryItem("brunette", "Brunette", "Брюнетки", "brunette"),
-        CategoryItem("ebony", "Ebony", "Мулатки", "ebony"),
-        CategoryItem("hardcore", "Hardcore", "Хардкор", "hardcore"),
-        CategoryItem("hentai", "Hentai", "Хентай", "hentai"),
-        CategoryItem("latina", "Latina", "Латино", "latina"),
-        CategoryItem("lesbian", "Lesbian", "Лесби", "lesbian"),
-        CategoryItem("milf", "MILF", "Милфы", "milf"),
-        CategoryItem("pornstar", "Pornstar", "Порнозвезды", "pornstar"),
-        CategoryItem("pov", "POV", "POV", "pov"),
-        CategoryItem("reality", "Reality", "Реалити", "reality"),
-        CategoryItem("solo", "Solo", "Соло", "solo"),
-        CategoryItem("teen", "Teen", "Молодые", "teen"),
-        CategoryItem("vr", "VR", "VR", "vr"),
-        CategoryItem("group", "Group", "Групповое", "group"),
-        CategoryItem("threesome", "Threesome", "Тройничок", "threesome"),
-        CategoryItem("feet", "Feet", "Футфетиш", "feet"),
-        CategoryItem("creampie", "Creampie", "Кремпай", "creampie"),
-        CategoryItem("squirt", "Squirt", "Сквирт", "squirt"),
-        CategoryItem("cumshot", "Cumshot", "Концовка", "cumshot")
-    )
-
-    private var selectedCategory: CategoryItem = siteCategories[0]
 
     private var currentQuery: String = ""
     private var currentPage: Int = 1
@@ -172,10 +133,10 @@ class MainActivity : AppCompatActivity() {
                 }
             } else if (binding.searchHistoryContainer.visibility == View.VISIBLE) {
                 hideSearchHistory()
+            } else if (getSavedTab() == "search" && binding.searchInput.text?.isNotEmpty() == true) {
+                clearSearchInput()
             } else if (getSavedTab() != "home") {
                 switchTab("home")
-            } else if (binding.searchInput.text?.isNotEmpty() == true) {
-                clearSearchInput()
             }
         }
     }
@@ -186,7 +147,8 @@ class MainActivity : AppCompatActivity() {
         val isPlayerActive = binding.modalOverlay.visibility == View.VISIBLE && activeVideo != null
         val isSearchActive = binding.searchHistoryContainer.visibility == View.VISIBLE
         val isNotHomeTab = getSavedTab() != "home"
-        backPressedCallback.isEnabled = isLangScreenActive || isSplashActive || isPlayerActive || isSearchActive || isNotHomeTab || (binding.searchInput.text?.isNotEmpty() == true)
+        val hasSearchText = getSavedTab() == "search" && (binding.searchInput.text?.isNotEmpty() == true)
+        backPressedCallback.isEnabled = isLangScreenActive || isSplashActive || isPlayerActive || isSearchActive || isNotHomeTab || hasSearchText
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -230,6 +192,10 @@ class MainActivity : AppCompatActivity() {
         windowInsetsController.isAppearanceLightStatusBars = false
         windowInsetsController.isAppearanceLightNavigationBars = false
 
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+
         // Setup Dynamic Safe Area handling
         setupSafeAreas()
 
@@ -245,8 +211,15 @@ class MainActivity : AppCompatActivity() {
         // Setup Search Views
         setupSearchListeners()
 
+        // Pre-warm caches in background Dispatchers.IO to relieve the main thread
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            initFavoritesCache()
+            initSearchHistoryCache()
+        }
+
         // Initialize display state
         hideAllStatusMessages()
+        hideAllSearchStatusMessages()
         updateClearButtonVisibility()
 
         // Initialize user preferred language localization
@@ -267,21 +240,18 @@ class MainActivity : AppCompatActivity() {
             scrollToTop()
         }
 
-        // Initialize Telegram Search Button
-        binding.btnTelegramSearch.translationY = 150f * resources.displayMetrics.density
-        binding.btnTelegramSearch.alpha = 0f
+        // Initialize Telegram Search Buttons
+        binding.telegramButtonsContainer.translationY = 150f * resources.displayMetrics.density
+        binding.telegramButtonsContainer.alpha = 0f
         binding.btnTelegramSearch.setOnClickListener {
             try {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/jisou?start=a_1741564693"))
+                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/soso?start=a_1741564693"))
                 startActivity(intent)
             } catch (e: Exception) {
                 android.widget.Toast.makeText(this, getLocalizedText("could_not_open_link", getResolvedLangCode()), android.widget.Toast.LENGTH_SHORT).show()
             }
         }
 
-        // Initialize Chinese Search Chat Button
-        binding.btnChineseSearchChat.translationY = 150f * resources.displayMetrics.density
-        binding.btnChineseSearchChat.alpha = 0f
         binding.btnChineseSearchChat.setOnClickListener {
             try {
                 val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/ChineseSearchChat"))
@@ -311,82 +281,79 @@ class MainActivity : AppCompatActivity() {
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            val displayCutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+
+            val topInset = maxOf(systemBars.top, displayCutout.top)
+            val bottomInset = maxOf(systemBars.bottom, navBars.bottom, displayCutout.bottom)
+            val leftInset = maxOf(systemBars.left, displayCutout.left)
+            val rightInset = maxOf(systemBars.right, displayCutout.right)
 
             binding.headerSection.setPadding(
                 binding.headerSection.paddingLeft,
-                initialHeaderTop + systemBars.top,
+                initialHeaderTop + topInset,
                 binding.headerSection.paddingRight,
                 binding.headerSection.paddingBottom
             )
 
-            val bottomMarginDp = dpToPx(6) + (systemBars.bottom / 3)
+            // Safe floating bottom margin: full navigation/system inset + floating gap (10dp)
+            val floatingMargin = dpToPx(10)
+            val bottomMarginPx = bottomInset + floatingMargin
 
             val navBarParams = binding.bottomNavBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams
             if (navBarParams != null) {
-                navBarParams.bottomMargin = bottomMarginDp
+                navBarParams.bottomMargin = bottomMarginPx
+                navBarParams.leftMargin = dpToPx(16) + leftInset
+                navBarParams.rightMargin = dpToPx(16) + rightInset
                 binding.bottomNavBar.layoutParams = navBarParams
             }
 
-            val tgParams = binding.btnTelegramSearch.layoutParams as? android.view.ViewGroup.MarginLayoutParams
-            if (tgParams != null) {
-                tgParams.bottomMargin = bottomMarginDp
-                binding.btnTelegramSearch.layoutParams = tgParams
-            }
-
-            val cnParams = binding.btnChineseSearchChat.layoutParams as? android.view.ViewGroup.MarginLayoutParams
-            if (cnParams != null) {
-                cnParams.bottomMargin = bottomMarginDp
-                binding.btnChineseSearchChat.layoutParams = cnParams
+            val tgContainerParams = binding.telegramButtonsContainer.layoutParams as? android.view.ViewGroup.MarginLayoutParams
+            if (tgContainerParams != null) {
+                tgContainerParams.bottomMargin = bottomMarginPx
+                tgContainerParams.leftMargin = dpToPx(16) + leftInset
+                tgContainerParams.rightMargin = dpToPx(16) + rightInset
+                binding.telegramButtonsContainer.layoutParams = tgContainerParams
             }
 
             val scrollParams = binding.btnScrollToTop.layoutParams as? android.view.ViewGroup.MarginLayoutParams
             if (scrollParams != null) {
-                scrollParams.bottomMargin = bottomMarginDp + dpToPx(64)
+                scrollParams.bottomMargin = bottomMarginPx + dpToPx(64)
+                scrollParams.rightMargin = dpToPx(16) + rightInset
                 binding.btnScrollToTop.layoutParams = scrollParams
             }
 
-            binding.headerSection.post {
-                if (isDestroyed || isFinishing) return@post
-                val headerHeight = binding.headerSection.height
-                val bottomMargin = (binding.bottomNavBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin ?: dpToPx(16)
-                val bottomHeight = binding.bottomNavBar.height + bottomMargin + dpToPx(8)
-
-                binding.videosRecyclerView.setPadding(
-                    binding.videosRecyclerView.paddingLeft,
-                    headerHeight,
-                    binding.videosRecyclerView.paddingRight,
-                    bottomHeight
-                )
-                binding.videosRecyclerView.clipToPadding = false
-
-                binding.favoritesRecyclerView.setPadding(
-                    binding.favoritesRecyclerView.paddingLeft,
-                    headerHeight,
-                    binding.favoritesRecyclerView.paddingRight,
-                    bottomHeight
-                )
-                binding.favoritesRecyclerView.clipToPadding = false
-
-                binding.settingsContainer.setPadding(
-                    binding.settingsContainer.paddingLeft,
-                    headerHeight,
-                    binding.settingsContainer.paddingRight,
-                    bottomHeight
-                )
-                binding.settingsContainer.clipToPadding = false
-
-                binding.searchHistoryContainer.setPadding(
-                    binding.searchHistoryContainer.paddingLeft,
-                    headerHeight,
-                    binding.searchHistoryContainer.paddingRight,
-                    bottomHeight
-                )
-                binding.searchHistoryContainer.clipToPadding = false
+            // Frosted blur backdrop for navigation bar (occupies exact height of the navigation bar)
+            if (bottomInset > 0) {
+                binding.systemNavBarBlur.visibility = View.VISIBLE
+                val blurHeight = bottomInset
+                val blurLp = binding.systemNavBarBlur.layoutParams
+                if (blurLp.height != blurHeight) {
+                    blurLp.height = blurHeight
+                    binding.systemNavBarBlur.layoutParams = blurLp
+                }
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                    try {
+                        binding.systemNavBarBlur.setRenderEffect(
+                            android.graphics.RenderEffect.createBlurEffect(
+                                20f,
+                                20f,
+                                android.graphics.Shader.TileMode.CLAMP
+                            )
+                        )
+                    } catch (e: Throwable) {
+                        // Fallback gracefully
+                    }
+                }
+            } else {
+                binding.systemNavBarBlur.visibility = View.GONE
             }
+
+            updateContentPaddings()
 
             binding.modalHeader.setPadding(
                 binding.modalHeader.paddingLeft,
-                initialModalHeaderTop + systemBars.top,
+                initialModalHeaderTop + topInset,
                 binding.modalHeader.paddingRight,
                 binding.modalHeader.paddingBottom
             )
@@ -395,12 +362,12 @@ class MainActivity : AppCompatActivity() {
                 binding.modalScrollView.paddingLeft,
                 binding.modalScrollView.paddingTop,
                 binding.modalScrollView.paddingRight,
-                initialModalScrollBottom + systemBars.bottom
+                initialModalScrollBottom + bottomInset
             )
 
             binding.languageHeader.setPadding(
                 binding.languageHeader.paddingLeft,
-                initialLanguageHeaderTop + systemBars.top,
+                initialLanguageHeaderTop + topInset,
                 binding.languageHeader.paddingRight,
                 binding.languageHeader.paddingBottom
             )
@@ -409,11 +376,69 @@ class MainActivity : AppCompatActivity() {
                 binding.languageSelectionScrollView.paddingLeft,
                 binding.languageSelectionScrollView.paddingTop,
                 binding.languageSelectionScrollView.paddingRight,
-                initialLanguageScrollBottom + systemBars.bottom
+                initialLanguageScrollBottom + bottomInset
             )
             binding.languageSelectionScrollView.clipToPadding = false
 
             insets
+        }
+        ViewCompat.requestApplyInsets(binding.root)
+    }
+
+    private fun updateContentPaddings() {
+        binding.headerSection.post {
+            if (isDestroyed || isFinishing) return@post
+            val headerHeight = binding.headerSection.height
+            val bottomMargin = (binding.bottomNavBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin ?: dpToPx(16)
+            val navBarHeight = if (binding.bottomNavBar.height > 0) binding.bottomNavBar.height else dpToPx(58)
+            val bottomHeight = navBarHeight + bottomMargin + dpToPx(12)
+
+            binding.videosRecyclerView.setPadding(
+                binding.videosRecyclerView.paddingLeft,
+                headerHeight,
+                binding.videosRecyclerView.paddingRight,
+                bottomHeight
+            )
+            binding.videosRecyclerView.clipToPadding = false
+
+            binding.searchContentLayout.setPadding(
+                0,
+                headerHeight,
+                0,
+                0
+            )
+
+            binding.searchRecyclerView.setPadding(
+                binding.searchRecyclerView.paddingLeft,
+                0,
+                binding.searchRecyclerView.paddingRight,
+                bottomHeight
+            )
+            binding.searchRecyclerView.clipToPadding = false
+
+            binding.favoritesRecyclerView.setPadding(
+                binding.favoritesRecyclerView.paddingLeft,
+                headerHeight,
+                binding.favoritesRecyclerView.paddingRight,
+                bottomHeight
+            )
+            binding.favoritesRecyclerView.clipToPadding = false
+
+            binding.settingsContainer.setPadding(
+                binding.settingsContainer.paddingLeft,
+                headerHeight,
+                binding.settingsContainer.paddingRight,
+                bottomHeight
+            )
+            binding.settingsContainer.clipToPadding = false
+
+            binding.searchHistoryContainer.setPadding(
+                binding.searchHistoryContainer.paddingLeft,
+                0,
+                binding.searchHistoryContainer.paddingRight,
+                bottomHeight
+            )
+            binding.searchHistoryContainer.clipToPadding = false
         }
     }
 
@@ -492,6 +517,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val sharedViewPool by lazy {
+        RecyclerView.RecycledViewPool().apply {
+            setMaxRecycledViews(VideoAdapter.TYPE_ITEM, 25)
+            setMaxRecycledViews(VideoAdapter.TYPE_SKELETON, 10)
+        }
+    }
+
     private fun setupRecyclerView() {
         videoAdapter = VideoAdapter(
             isFavoriteCheck = { video -> isFavorite(video) },
@@ -502,6 +534,10 @@ class MainActivity : AppCompatActivity() {
         )
 
         binding.videosRecyclerView.apply {
+            setRecycledViewPool(sharedViewPool)
+            setHasFixedSize(true)
+            setItemViewCacheSize(10)
+            (itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
             layoutManager = LinearLayoutManager(this@MainActivity)
             adapter = videoAdapter
 
@@ -509,20 +545,20 @@ class MainActivity : AppCompatActivity() {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     super.onScrolled(recyclerView, dx, dy)
                     
-                    val scrollOffset = recyclerView.computeVerticalScrollOffset()
-                    if (getSavedTab() == "home") {
-                        updateScrollToTopButtonVisibility(scrollOffset)
-                    }
-
                     val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
 
-                    // Header sliding animation on scroll
+                    val firstVisible = layoutManager.findFirstVisibleItemPosition()
+                    if (getSavedTab() == "home") {
+                        updateScrollToTopButtonVisibility(firstVisible > 1)
+                    }
+
+                    // Bottom nav sliding animation and action buttons on scroll
                     if (!recyclerView.canScrollVertically(-1)) {
-                        showHeader()
+                        showBottomNav()
                     } else if (dy > 15) {
-                        hideHeader()
+                        hideBottomNav()
                     } else if (dy < -15) {
-                        showHeader()
+                        showBottomNav()
                     }
 
                     if (isLoading || reachedEnd) return
@@ -548,6 +584,10 @@ class MainActivity : AppCompatActivity() {
         )
 
         binding.favoritesRecyclerView.apply {
+            setRecycledViewPool(sharedViewPool)
+            setHasFixedSize(true)
+            setItemViewCacheSize(10)
+            (itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
             layoutManager = LinearLayoutManager(this@MainActivity)
             adapter = favoritesAdapter
 
@@ -555,36 +595,73 @@ class MainActivity : AppCompatActivity() {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     super.onScrolled(recyclerView, dx, dy)
                     
-                    val scrollOffset = recyclerView.computeVerticalScrollOffset()
-                    if (getSavedTab() == "favorites") {
-                        updateScrollToTopButtonVisibility(scrollOffset)
-                    }
+                    val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
 
-                    if (!recyclerView.canScrollVertically(-1)) {
-                        showHeader()
-                    } else if (dy > 15) {
-                        hideHeader()
-                    } else if (dy < -15) {
-                        showHeader()
+                    if (getSavedTab() == "favorites") {
+                        val firstVisible = layoutManager.findFirstVisibleItemPosition()
+                        updateScrollToTopButtonVisibility(firstVisible > 1)
+                        if (!recyclerView.canScrollVertically(-1)) {
+                            showBottomNav()
+                        } else if (dy > 15) {
+                            hideBottomNav()
+                        } else if (dy < -15) {
+                            showBottomNav()
+                        }
                     }
                 }
             })
         }
 
-        // Initialize scroll change listener for settings container ScrollView
-        binding.settingsContainer.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
-            val dy = scrollY - oldScrollY
-            if (getSavedTab() == "settings") {
-                updateScrollToTopButtonVisibility(scrollY)
-            }
-            if (scrollY == 0) {
-                showHeader()
-            } else if (dy > 15) {
-                hideHeader()
-            } else if (dy < -15) {
-                showHeader()
-            }
+        // Initialize Search Recycler List
+        searchAdapter = VideoAdapter(
+            isFavoriteCheck = { video -> isFavorite(video) },
+            onFavoriteClick = { video ->
+                toggleFavoriteState(video)
+            },
+            onPlayClick = { video -> openPlayer(video) }
+        )
+
+        binding.searchRecyclerView.apply {
+            setRecycledViewPool(sharedViewPool)
+            setHasFixedSize(true)
+            setItemViewCacheSize(10)
+            (itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            adapter = searchAdapter
+
+            addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    super.onScrolled(recyclerView, dx, dy)
+
+                    val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
+
+                    if (getSavedTab() == "search") {
+                        val firstVisible = layoutManager.findFirstVisibleItemPosition()
+                        updateScrollToTopButtonVisibility(firstVisible > 1)
+                    }
+
+                    if (!recyclerView.canScrollVertically(-1)) {
+                        showBottomNav()
+                    } else if (dy > 15) {
+                        hideBottomNav()
+                    } else if (dy < -15) {
+                        showBottomNav()
+                    }
+
+                    if (isSearchLoading || searchReachedEnd || searchQuery.isEmpty()) return
+
+                    val totalItemCount = layoutManager.itemCount
+                    val lastVisibleItemPosition = layoutManager.findLastVisibleItemPosition()
+
+                    if (lastVisibleItemPosition >= totalItemCount - 5) {
+                        loadSearchResults(isNewSearch = false)
+                    }
+                }
+            })
         }
+
+        // On settings tab: bottom nav stays visible, telegram buttons and scroll to top button are disabled
+        binding.settingsContainer.setOnScrollChangeListener(null)
     }
 
     private fun setupSearchListeners() {
@@ -636,7 +713,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnModalTelegramSearch.setOnClickListener {
             try {
-                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/jisou?start=a_1741564693"))
+                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/soso?start=a_1741564693"))
                 startActivity(intent)
             } catch (e: Exception) {
                 Toast.makeText(this, getLocalizedText("could_not_open_link", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
@@ -714,12 +791,12 @@ class MainActivity : AppCompatActivity() {
 
         // Show search history list on search input focus or click
         binding.searchInput.setOnFocusChangeListener { _, hasFocus ->
-            if (hasFocus && getSavedTab() == "home") {
+            if (hasFocus && getSavedTab() == "search") {
                 showSearchHistory()
             }
         }
         binding.searchInput.setOnClickListener {
-            if (getSavedTab() == "home") {
+            if (getSavedTab() == "search") {
                 showSearchHistory()
             }
         }
@@ -762,42 +839,44 @@ class MainActivity : AppCompatActivity() {
 
     private fun recordUserPreference(text: String, weight: Int) {
         if (text.isBlank()) return
-        val stopWords = setOf(
-            "video", "eporner", "hd", "4k", "full", "free", "the", "and", "a", "an",
-            "for", "with", "is", "in", "on", "at", "to", "from", "by", "of", "or",
-            "com", "www", "http", "https", "1080p", "720p", "mp4", "best", "new", "top",
-            "latest", "watch", "online", "porno", "porn", "xxx", "videos"
-        )
-        val tokens = text.lowercase(java.util.Locale.ROOT)
-            .replace(Regex("[^a-z0-9\\s]"), " ")
-            .split(Regex("\\s+"))
-            .filter { it.length >= 3 && !stopWords.contains(it) && it.toIntOrNull() == null }
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val stopWords = setOf(
+                "video", "eporner", "hd", "4k", "full", "free", "the", "and", "a", "an",
+                "for", "with", "is", "in", "on", "at", "to", "from", "by", "of", "or",
+                "com", "www", "http", "https", "1080p", "720p", "mp4", "best", "new", "top",
+                "latest", "watch", "online", "porno", "porn", "xxx", "videos"
+            )
+            val tokens = text.lowercase(java.util.Locale.ROOT)
+                .replace(Regex("[^a-z0-9\\s]"), " ")
+                .split(Regex("\\s+"))
+                .filter { it.length >= 3 && !stopWords.contains(it) && it.toIntOrNull() == null }
 
-        if (tokens.isEmpty()) return
+            if (tokens.isEmpty()) return@launch
 
-        val prefs = getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE)
-        val json = prefs.getString("user_pref_scores", null)
-        val scoreMap = mutableMapOf<String, Int>()
+            val prefs = getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE)
+            val json = prefs.getString("user_pref_scores", null)
+            val scoreMap = mutableMapOf<String, Int>()
 
-        if (!json.isNullOrEmpty()) {
+            if (!json.isNullOrEmpty()) {
+                try {
+                    val type = com.squareup.moshi.Types.newParameterizedType(Map::class.java, String::class.java, java.lang.Integer::class.java)
+                    val adapter = moshiLocal.adapter<Map<String, Int>>(type)
+                    adapter.fromJson(json)?.let { scoreMap.putAll(it) }
+                } catch (_: Exception) {}
+            }
+
+            for (token in tokens) {
+                val current = scoreMap[token] ?: 0
+                scoreMap[token] = current + weight
+            }
+
             try {
                 val type = com.squareup.moshi.Types.newParameterizedType(Map::class.java, String::class.java, java.lang.Integer::class.java)
                 val adapter = moshiLocal.adapter<Map<String, Int>>(type)
-                adapter.fromJson(json)?.let { scoreMap.putAll(it) }
+                val updatedJson = adapter.toJson(scoreMap)
+                prefs.edit().putString("user_pref_scores", updatedJson).apply()
             } catch (_: Exception) {}
         }
-
-        for (token in tokens) {
-            val current = scoreMap[token] ?: 0
-            scoreMap[token] = current + weight
-        }
-
-        try {
-            val type = com.squareup.moshi.Types.newParameterizedType(Map::class.java, String::class.java, java.lang.Integer::class.java)
-            val adapter = moshiLocal.adapter<Map<String, Int>>(type)
-            val updatedJson = adapter.toJson(scoreMap)
-            prefs.edit().putString("user_pref_scores", updatedJson).apply()
-        } catch (_: Exception) {}
     }
 
     private fun getTopUserPreferences(): List<String> {
@@ -830,8 +909,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun performSearch() {
         val query = binding.searchInput.text.toString().trim()
-        hideAllStatusMessages()
+        hideAllSearchStatusMessages()
         showHeader()
+        showBottomNav()
         hideSearchHistory()
         
         // Hide soft keyboard
@@ -839,18 +919,97 @@ class MainActivity : AppCompatActivity() {
         imm?.hideSoftInputFromWindow(binding.searchInput.windowToken, 0)
 
         if (query.isEmpty()) {
-            currentQuery = ""
-            selectedCategory = siteCategories.first { it.id == "recommendations" }
-            loadVideos(isNewSearch = true)
+            searchQuery = ""
+            searchPage = 1
+            searchReachedEnd = false
+            searchAdapter.clear()
+            showSearchHistory()
             return
         }
 
         saveSearchQuery(query)
         recordUserPreference(query, 4)
-        currentQuery = query
-        selectedCategory = siteCategories.firstOrNull { it.queryKeyword.equals(query, ignoreCase = true) }
-            ?: CategoryItem("custom", query, query, query, "top-weekly")
-        loadVideos(isNewSearch = true)
+        searchQuery = query
+        loadSearchResults(isNewSearch = true)
+    }
+
+    private fun loadSearchResults(isNewSearch: Boolean) {
+        if (isSearchLoading || searchQuery.isEmpty()) return
+
+        if (isNewSearch) {
+            searchPage = 1
+            searchReachedEnd = false
+            hideAllSearchStatusMessages()
+            searchAdapter.showSkeleton(4)
+            binding.searchLoadingLayout.visibility = View.GONE
+        } else {
+            searchAdapter.showLoader(true)
+        }
+
+        isSearchLoading = true
+        binding.searchBtn.isEnabled = false
+
+        lifecycleScope.launch {
+            try {
+                val response = EpornerClient.apiService.searchVideos(
+                    query = searchQuery,
+                    page = searchPage,
+                    order = "top-weekly"
+                )
+
+                val fetchedVideos = response.videos ?: emptyList()
+
+                if (isNewSearch && fetchedVideos.isEmpty()) {
+                    searchAdapter.clear()
+                    hideAllSearchStatusMessages()
+                    binding.searchNoResultsMessage.visibility = View.VISIBLE
+                    searchReachedEnd = true
+                    return@launch
+                }
+
+                val existingUrls = searchAdapter.getAllUrls()
+                val uniqueVideos = fetchedVideos.filter { v ->
+                    val u = v.url
+                    !u.isNullOrEmpty() && !existingUrls.contains(u)
+                }
+
+                if (uniqueVideos.isNotEmpty()) {
+                    if (isNewSearch) {
+                        searchAdapter.setVideos(uniqueVideos)
+                    } else {
+                        searchAdapter.addVideos(uniqueVideos)
+                    }
+                    searchPage++
+                    hideAllSearchStatusMessages()
+                } else if (fetchedVideos.isNotEmpty() && !isNewSearch) {
+                    searchPage++
+                    isSearchLoading = false
+                    loadSearchResults(isNewSearch = false)
+                    return@launch
+                } else if (isNewSearch) {
+                    searchAdapter.clear()
+                    hideAllSearchStatusMessages()
+                    binding.searchNoResultsMessage.visibility = View.VISIBLE
+                    searchReachedEnd = true
+                } else {
+                    searchReachedEnd = true
+                    searchAdapter.showEndMessage(true, getLocalizedText("reached_end", getResolvedLangCode()))
+                }
+
+            } catch (e: Exception) {
+                Log.e("MainActivity", "Search API Connection error occurred", e)
+                if (isNewSearch && (searchAdapter.itemCount == 0 || searchAdapter.isShowingSkeleton())) {
+                    searchAdapter.clear()
+                    hideAllSearchStatusMessages()
+                    binding.searchErrorMessage.visibility = View.VISIBLE
+                }
+            } finally {
+                isSearchLoading = false
+                binding.searchBtn.isEnabled = true
+                binding.searchLoadingLayout.visibility = View.GONE
+                searchAdapter.showLoader(false)
+            }
+        }
     }
 
     private fun loadVideos(isNewSearch: Boolean) {
@@ -861,22 +1020,20 @@ class MainActivity : AppCompatActivity() {
             recommendationCycleIndex = 0
             searchCycleIndex = 0
             reachedEnd = false
-            videoAdapter.clear()
             hideAllStatusMessages()
-        }
-
-        isLoading = true
-        binding.searchBtn.isEnabled = false
-        if (isNewSearch) {
-            binding.mainLoadingLayout.visibility = View.VISIBLE
+            videoAdapter.showSkeleton(4)
+            binding.mainLoadingLayout.visibility = View.GONE
             videoAdapter.showLoader(false)
         } else {
             binding.mainLoadingLayout.visibility = View.GONE
             videoAdapter.showLoader(true)
         }
 
+        isLoading = true
+        binding.searchBtn.isEnabled = false
+
         val topPrefs = getTopUserPreferences()
-        val isRecommendationMode = currentQuery.isEmpty() && selectedCategory.id == "recommendations"
+        val isRecommendationMode = currentQuery.isEmpty()
 
         val actualQuery: String
         val actualOrder: String
@@ -888,10 +1045,6 @@ class MainActivity : AppCompatActivity() {
             actualOrder = orderOptions[(recommendationCycleIndex / topPrefs.size) % orderOptions.size]
             apiPage = (recommendationCycleIndex / (topPrefs.size * orderOptions.size)) + 1
             actualQuery = prefKeyword
-        } else if (selectedCategory.id != "recommendations" && currentQuery.isEmpty()) {
-            actualQuery = selectedCategory.queryKeyword
-            actualOrder = selectedCategory.orderParam
-            apiPage = currentPage
         } else {
             actualQuery = currentQuery
             val fallbackOrders = listOf("top-weekly", "latest", "top-monthly", "top-rated")
@@ -915,6 +1068,7 @@ class MainActivity : AppCompatActivity() {
                 val fetchedVideos = response.videos ?: emptyList()
 
                 if (isNewSearch && fetchedVideos.isEmpty()) {
+                    videoAdapter.clear()
                     hideAllStatusMessages()
                     binding.noResultsMessage.visibility = View.VISIBLE
                     reachedEnd = true
@@ -945,6 +1099,7 @@ class MainActivity : AppCompatActivity() {
                     loadVideos(isNewSearch = false)
                     return@launch
                 } else if (isNewSearch) {
+                    videoAdapter.clear()
                     hideAllStatusMessages()
                     binding.noResultsMessage.visibility = View.VISIBLE
                     reachedEnd = true
@@ -952,7 +1107,8 @@ class MainActivity : AppCompatActivity() {
 
             } catch (e: Exception) {
                 Log.e("MainActivity", "API Connection error occurred", e)
-                if (isNewSearch && videoAdapter.itemCount == 0) {
+                if (isNewSearch && (videoAdapter.itemCount == 0 || videoAdapter.isShowingSkeleton())) {
+                    videoAdapter.clear()
                     hideAllStatusMessages()
                     binding.errorMessage.visibility = View.VISIBLE
                 }
@@ -985,6 +1141,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             getLocalizedText("add_favorites", getResolvedLangCode())
         }
+        binding.btnToggleFavorite.setIconResource(if (fav) R.drawable.ic_heart else R.drawable.ic_heart_outline)
 
         // Slide in from right to left
         binding.modalOverlay.translationX = resources.displayMetrics.widthPixels.toFloat()
@@ -1330,23 +1487,20 @@ class MainActivity : AppCompatActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT
         ))
 
-        // Create overlay back button
         val density = resources.displayMetrics.density
         val buttonSize = (44 * density).toInt()
         val margin = (16 * density).toInt()
 
-        // 1. Back button (top left)
         val backButton = ImageButton(this).apply {
             setImageResource(R.drawable.ic_back_arrow)
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(Color.parseColor("#80000000")) // Semi-transparent black background
+                setColor(Color.parseColor("#80000000"))
             }
             imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
             scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
             setPadding((10 * density).toInt(), (10 * density).toInt(), (10 * density).toInt(), (10 * density).toInt())
             contentDescription = "Exit Fullscreen"
-            
             setOnClickListener {
                 if (isPlayerLocked) {
                     scheduleHideLockButton()
@@ -1357,22 +1511,12 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
-
         val backLp = FrameLayout.LayoutParams(buttonSize, buttonSize).apply {
             gravity = android.view.Gravity.TOP or android.view.Gravity.START
             setMargins(margin, margin, margin, margin)
         }
         dialogLayout.addView(backButton, backLp)
         fullscreenBackButton = backButton
-
-        // Sync initial visibility of the back button with the player's controller state
-        val isControllerVisible = try {
-            playerView.isControllerFullyVisible
-        } catch (e: Exception) {
-            true
-        }
-        backButton.visibility = if (isControllerVisible) View.VISIBLE else View.GONE
-        backButton.alpha = if (isControllerVisible) 1f else 0f
 
         dialog.setContentView(dialogLayout)
 
@@ -1391,7 +1535,10 @@ class MainActivity : AppCompatActivity() {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
 
         // Sync the fullscreen button icon (shows exit icon)
-        playerView.findViewById<ImageButton>(androidx.media3.ui.R.id.exo_fullscreen)?.isSelected = true
+        playerView.findViewById<ImageButton>(androidx.media3.ui.R.id.exo_fullscreen)?.apply {
+            isSelected = true
+            setImageResource(R.drawable.ic_fullscreen_exit)
+        }
 
         dialog.setOnDismissListener {
             if (playerView.parent == dialogLayout) {
@@ -1423,7 +1570,10 @@ class MainActivity : AppCompatActivity() {
         parentLayout.addView(playerView, originalIndex, originalParams)
 
         // Sync the fullscreen button icon (shows enter icon)
-        playerView.findViewById<ImageButton>(androidx.media3.ui.R.id.exo_fullscreen)?.isSelected = false
+        playerView.findViewById<ImageButton>(androidx.media3.ui.R.id.exo_fullscreen)?.apply {
+            isSelected = false
+            setImageResource(R.drawable.ic_fullscreen)
+        }
     }
 
     private fun exitFullscreen() {
@@ -1897,22 +2047,21 @@ class MainActivity : AppCompatActivity() {
 
     private fun clearSearchInput() {
         showHeader()
+        showBottomNav()
         binding.searchInput.setText("")
-        currentQuery = ""
-        currentPage = 1
-        reachedEnd = false
-        videoAdapter.clear()
-        hideAllStatusMessages()
+        searchQuery = ""
+        searchPage = 1
+        searchReachedEnd = false
+        searchAdapter.clear()
+        hideAllSearchStatusMessages()
         updateClearButtonVisibility()
+        showSearchHistory()
         
-        // Hide soft keyboard and clear focus
+        binding.searchInput.requestFocus()
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-        imm?.hideSoftInputFromWindow(binding.searchInput.windowToken, 0)
-        binding.searchInput.clearFocus()
+        imm?.showSoftInput(binding.searchInput, InputMethodManager.SHOW_IMPLICIT)
 
         updateBackCallbackState()
-
-        loadVideos(isNewSearch = true)
     }
 
     private fun updateClearButtonVisibility() {
@@ -1931,6 +2080,15 @@ class MainActivity : AppCompatActivity() {
         videoAdapter.showEndMessage(false)
     }
 
+    private fun hideAllSearchStatusMessages() {
+        binding.searchNoResultsMessage.visibility = View.GONE
+        binding.searchErrorMessage.visibility = View.GONE
+        binding.searchLoadingLayout.visibility = View.GONE
+        if (::searchAdapter.isInitialized) {
+            searchAdapter.showEndMessage(false)
+        }
+    }
+
     private fun showHeader() {
         if (isHeaderVisible) return
         isHeaderVisible = true
@@ -1939,6 +2097,11 @@ class MainActivity : AppCompatActivity() {
             .setDuration(300)
             .setInterpolator(android.view.animation.DecelerateInterpolator())
             .start()
+    }
+
+    private fun showBottomNav() {
+        if (isBottomNavVisible) return
+        isBottomNavVisible = true
 
         binding.bottomNavBar.animate()
             .translationY(0f)
@@ -1947,63 +2110,38 @@ class MainActivity : AppCompatActivity() {
             .start()
 
         val translationDistance = 150f * resources.displayMetrics.density
-        binding.btnTelegramSearch.animate()
+        binding.telegramButtonsContainer.animate()
             .translationY(translationDistance)
             .alpha(0f)
             .setDuration(300)
             .setInterpolator(android.view.animation.DecelerateInterpolator())
             .withEndAction {
-                binding.btnTelegramSearch.visibility = View.GONE
-            }
-            .start()
-
-        binding.btnChineseSearchChat.animate()
-            .translationY(translationDistance)
-            .alpha(0f)
-            .setDuration(300)
-            .setInterpolator(android.view.animation.DecelerateInterpolator())
-            .withEndAction {
-                binding.btnChineseSearchChat.visibility = View.GONE
+                binding.telegramButtonsContainer.visibility = View.GONE
             }
             .start()
     }
 
-    private fun hideHeader() {
-        if (!isHeaderVisible) return
-        if (binding.headerSection.height == 0) return // Skip if not measured yet
-        isHeaderVisible = false
-        binding.headerSection.animate()
-            .translationY(-binding.headerSection.height.toFloat())
-            .setDuration(300)
-            .setInterpolator(android.view.animation.DecelerateInterpolator())
-            .start()
+    private fun hideBottomNav() {
+        if (!isBottomNavVisible || currentTabName == "settings") return
+        isBottomNavVisible = false
 
         val bottomMargin = (binding.bottomNavBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin ?: dpToPx(16)
-        val bottomHeight = if (binding.bottomNavBar.height > 0) (binding.bottomNavBar.height + bottomMargin + dpToPx(24)).toFloat() else 300f
+        val translationDistance = (binding.bottomNavBar.height + bottomMargin + dpToPx(32)).toFloat()
+
         binding.bottomNavBar.animate()
-            .translationY(bottomHeight)
+            .translationY(translationDistance)
+            .setDuration(300)
+            .setInterpolator(android.view.animation.AccelerateInterpolator())
+            .start()
+
+        // Reveal telegram buttons container in place of nav bar
+        binding.telegramButtonsContainer.visibility = View.VISIBLE
+        binding.telegramButtonsContainer.animate()
+            .translationY(0f)
+            .alpha(1f)
             .setDuration(300)
             .setInterpolator(android.view.animation.DecelerateInterpolator())
             .start()
-
-        val currentTab = getSavedTab()
-        if (currentTab == "home" || currentTab == "favorites") {
-            binding.btnTelegramSearch.visibility = View.VISIBLE
-            binding.btnTelegramSearch.animate()
-                .translationY(0f)
-                .alpha(1f)
-                .setDuration(300)
-                .setInterpolator(android.view.animation.DecelerateInterpolator())
-                .start()
-
-            binding.btnChineseSearchChat.visibility = View.VISIBLE
-            binding.btnChineseSearchChat.animate()
-                .translationY(0f)
-                .alpha(1f)
-                .setDuration(300)
-                .setInterpolator(android.view.animation.DecelerateInterpolator())
-                .start()
-        }
     }
 
     // --- LOCALIZATION ENGINE ---
@@ -2018,22 +2156,93 @@ class MainActivity : AppCompatActivity() {
                 systemConfiguration.locale ?: java.util.Locale.getDefault()
             }
         } else {
-            java.util.Locale(langCode)
+            java.util.Locale.forLanguageTag(langCode)
         }
         java.util.Locale.setDefault(locale)
         val config = android.content.res.Configuration(resources.configuration)
         config.setLocale(locale)
+        @Suppress("DEPRECATION")
         resources.updateConfiguration(config, resources.displayMetrics)
+        @Suppress("DEPRECATION")
         applicationContext.resources.updateConfiguration(config, applicationContext.resources.displayMetrics)
     }
 
+    private fun getStringResId(key: String): Int {
+        return when (key) {
+            "search_hint" -> R.string.search_hint
+            "loading_content" -> R.string.loading_content
+            "please_wait" -> R.string.please_wait
+            "enter_query" -> R.string.enter_query
+            "no_results" -> R.string.no_results
+            "error_msg" -> R.string.error_msg
+            "reached_end" -> R.string.reached_end
+            "copy_link" -> R.string.copy_link
+            "add_favorites" -> R.string.add_favorites
+            "remove_favorites" -> R.string.remove_favorites
+            "favorites_empty" -> R.string.favorites_empty
+            "favorites_loading" -> R.string.favorites_loading
+            "loading_indicator_text" -> R.string.loading_indicator_text
+            "tab_home" -> R.string.tab_home
+            "tab_search" -> R.string.tab_search
+            "tab_favorites" -> R.string.tab_favorites
+            "tab_about" -> R.string.tab_about
+            "tab_settings" -> R.string.tab_settings
+            "about_info_header" -> R.string.about_info_header
+            "about_info_text" -> R.string.about_info_text
+            "about_disclaimer_header" -> R.string.about_disclaimer_header
+            "about_disclaimer_text" -> R.string.about_disclaimer_text
+            "about_dev_header" -> R.string.about_dev_header
+            "about_ad_header" -> R.string.about_ad_header
+            "about_api_header" -> R.string.about_api_header
+            "settings_language_header" -> R.string.settings_language_header
+            "settings_language_system" -> R.string.settings_language_system
+            "search_history_title" -> R.string.search_history_title
+            "clear_history" -> R.string.clear_history
+            "select_quality_title" -> R.string.select_quality_title
+            "download_video" -> R.string.download_video
+            "download_cover" -> R.string.download_cover
+            "added_to_favorites" -> R.string.added_to_favorites
+            "removed_from_favorites" -> R.string.removed_from_favorites
+            "link_copied" -> R.string.link_copied
+            "download_started" -> R.string.download_started
+            "download_error" -> R.string.download_error
+            "could_not_open_link" -> R.string.could_not_open_link
+            "link_not_found" -> R.string.link_not_found
+            "video_not_selected" -> R.string.video_not_selected
+            "quality_unavailable" -> R.string.quality_unavailable
+            "cover_unavailable" -> R.string.cover_unavailable
+            "error_fetching_link_fallback" -> R.string.error_fetching_link_fallback
+            "quality_changed_to" -> R.string.quality_changed_to
+            "error_changing_quality" -> R.string.error_changing_quality
+            "quality_unavailable_playback" -> R.string.quality_unavailable_playback
+            "playback_error" -> R.string.playback_error
+            "download_started_path" -> R.string.download_started_path
+            "search_history_empty" -> R.string.search_history_empty
+            "seek_seconds_left" -> R.string.seek_seconds_left
+            "seek_seconds_right" -> R.string.seek_seconds_right
+            "player_screen_locked" -> R.string.player_screen_locked
+            "player_screen_unlocked" -> R.string.player_screen_unlocked
+            "chip_recommendations" -> R.string.chip_recommendations
+            "chip_popular" -> R.string.chip_popular
+            "chip_latest" -> R.string.chip_latest
+            "chip_top_rated" -> R.string.chip_top_rated
+            else -> resources.getIdentifier(key, "string", packageName)
+        }
+    }
+
     private fun getLocalizedText(key: String, lang: String): String {
-        val resId = resources.getIdentifier(key, "string", packageName)
+        val resId = getStringResId(key)
         if (resId != 0) {
-            val config = android.content.res.Configuration(resources.configuration)
-            config.setLocale(java.util.Locale(lang))
-            val localizedContext = createConfigurationContext(config)
-            return localizedContext.resources.getString(resId)
+            try {
+                val config = android.content.res.Configuration(resources.configuration)
+                config.setLocale(java.util.Locale.forLanguageTag(lang))
+                val localizedContext = createConfigurationContext(config)
+                val str = localizedContext.resources.getString(resId)
+                if (str.isNotEmpty()) return str
+            } catch (_: Exception) {}
+            try {
+                return resources.getString(resId)
+            } catch (_: Exception) {}
         }
         return ""
     }
@@ -2048,10 +2257,21 @@ class MainActivity : AppCompatActivity() {
                 systemConfiguration.locale
             }
             val sysLocale = sysLocaleObj?.language ?: "en"
-            if (sysLocale == "ru" || sysLocale == "uk" || sysLocale == "ua") {
-                if (sysLocale == "ua") "uk" else sysLocale
-            } else {
-                "en"
+            when (sysLocale) {
+                "ru" -> "ru"
+                "uk", "ua" -> "uk"
+                "ja" -> "ja"
+                "ko" -> "ko"
+                "zh" -> {
+                    val country = sysLocaleObj?.country ?: ""
+                    val script = sysLocaleObj?.script ?: ""
+                    if (country == "TW" || country == "HK" || country == "MO" || script == "Hant") {
+                        "zh-TW"
+                    } else {
+                        "zh-CN"
+                    }
+                }
+                else -> "en"
             }
         } else {
             currentLangCode
@@ -2067,23 +2287,34 @@ class MainActivity : AppCompatActivity() {
         binding.searchInput.hint = getLocalizedText("search_hint", resolvedCode)
         binding.noResultsMessage.text = getLocalizedText("no_results", resolvedCode)
         binding.errorMessage.text = getLocalizedText("error_msg", resolvedCode)
+        binding.searchNoResultsMessage.text = getLocalizedText("no_results", resolvedCode)
+        binding.searchErrorMessage.text = getLocalizedText("error_msg", resolvedCode)
         
         if (reachedEnd && videoAdapter.itemCount > 0) {
             videoAdapter.showEndMessage(true, getLocalizedText("reached_end", resolvedCode))
         }
         
         binding.tvTabHome.text = getLocalizedText("tab_home", resolvedCode)
+        binding.tvTabSearch.text = getLocalizedText("tab_search", resolvedCode)
         binding.tvTabFavorites.text = getLocalizedText("tab_favorites", resolvedCode)
         binding.tvTabSettings.text = getLocalizedText("tab_settings", resolvedCode)
 
         // Set localized header title dynamically according to active tab
         val activeTab = getSavedTab()
-        if (activeTab == "home") {
-            binding.headerTitle.text = "EPORNER"
+        if (activeTab == "search") {
+            binding.headerTitle.visibility = View.GONE
+            binding.searchContainer.visibility = View.VISIBLE
         } else {
-            binding.headerTitle.text = getLocalizedText("tab_$activeTab", resolvedCode)
+            binding.headerTitle.visibility = View.VISIBLE
+            binding.searchContainer.visibility = View.GONE
+            if (activeTab == "home") {
+                binding.headerTitle.text = "EPORNER"
+            } else {
+                binding.headerTitle.text = getLocalizedText("tab_$activeTab", resolvedCode)
+            }
         }
 
+        binding.settingsSectionLanguageHeader.text = getLocalizedText("settings_language_header", resolvedCode)
         binding.settingsLanguageHeader.text = getLocalizedText("settings_language_header", resolvedCode)
         binding.languageSelectionScreenTitle.text = getLocalizedText("settings_language_header", resolvedCode)
         binding.sepLangTextSystem.text = getLocalizedText("settings_language_system", resolvedCode)
@@ -2109,75 +2340,103 @@ class MainActivity : AppCompatActivity() {
             } else {
                 getLocalizedText("add_favorites", resolvedCode)
             }
+            binding.btnToggleFavorite.setIconResource(if (fav) R.drawable.ic_heart else R.drawable.ic_heart_outline)
         }
     }
 
     // --- FAVORITES ENGINE ---
 
-    private fun getFavorites(): List<com.offpolice.eporner.model.Video> {
+    // In-memory favorites cache for O(1) checks and async Dispatchers.IO persistence
+    private val favoritesCache = mutableListOf<com.offpolice.eporner.model.Video>()
+    private val favoriteUrls = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    @Volatile
+    private var isFavoritesInitialized = false
+
+    private fun initFavoritesCache() {
+        if (isFavoritesInitialized) return
         val prefs = getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE)
-        val json = prefs.getString("favorites_list", null) ?: return emptyList()
-        return try {
-            val type = Types.newParameterizedType(List::class.java, com.offpolice.eporner.model.Video::class.java)
-            val adapter = moshiLocal.adapter<List<com.offpolice.eporner.model.Video>>(type)
-            adapter.fromJson(json) ?: emptyList()
-        } catch (e: Exception) {
-            emptyList()
+        val json = prefs.getString("favorites_list", null)
+        if (!json.isNullOrEmpty()) {
+            try {
+                val type = Types.newParameterizedType(List::class.java, com.offpolice.eporner.model.Video::class.java)
+                val adapter = moshiLocal.adapter<List<com.offpolice.eporner.model.Video>>(type)
+                val list = adapter.fromJson(json) ?: emptyList()
+                synchronized(favoritesCache) {
+                    favoritesCache.clear()
+                    favoritesCache.addAll(list)
+                }
+                favoriteUrls.clear()
+                list.mapNotNull { it.url }.forEach { favoriteUrls.add(it) }
+            } catch (_: Exception) {}
+        }
+        isFavoritesInitialized = true
+    }
+
+    private fun getFavorites(): List<com.offpolice.eporner.model.Video> {
+        if (!isFavoritesInitialized) {
+            initFavoritesCache()
+        }
+        return synchronized(favoritesCache) { ArrayList(favoritesCache) }
+    }
+
+    private fun saveFavoritesAsync() {
+        val listCopy = synchronized(favoritesCache) { ArrayList(favoritesCache) }
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val prefs = getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE)
+                val type = Types.newParameterizedType(List::class.java, com.offpolice.eporner.model.Video::class.java)
+                val adapter = moshiLocal.adapter<List<com.offpolice.eporner.model.Video>>(type)
+                val json = adapter.toJson(listCopy)
+                prefs.edit().putString("favorites_list", json).apply()
+            } catch (_: Exception) {}
         }
     }
 
-    private fun saveFavorites(list: List<com.offpolice.eporner.model.Video>) {
-        val prefs = getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE)
-        val type = Types.newParameterizedType(List::class.java, com.offpolice.eporner.model.Video::class.java)
-        val adapter = moshiLocal.adapter<List<com.offpolice.eporner.model.Video>>(type)
-        val json = adapter.toJson(list)
-        prefs.edit().putString("favorites_list", json).apply()
-    }
-
     private fun addFavorite(video: com.offpolice.eporner.model.Video) {
-        val list = getFavorites().toMutableList()
-        if (!list.any { it.url == video.url }) {
-            list.add(video)
-            saveFavorites(list)
+        val url = video.url ?: return
+        if (!isFavoritesInitialized) initFavoritesCache()
+        if (favoriteUrls.add(url)) {
+            synchronized(favoritesCache) {
+                favoritesCache.add(0, video)
+            }
+            saveFavoritesAsync()
             recordUserPreference(video.title ?: "", 5)
             Toast.makeText(this, getLocalizedText("added_to_favorites", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun removeFavorite(video: com.offpolice.eporner.model.Video) {
-        val list = getFavorites().toMutableList()
-        list.removeAll { it.url == video.url }
-        saveFavorites(list)
-        Toast.makeText(this, getLocalizedText("removed_from_favorites", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
+        val url = video.url ?: return
+        if (!isFavoritesInitialized) initFavoritesCache()
+        if (favoriteUrls.remove(url)) {
+            synchronized(favoritesCache) {
+                favoritesCache.removeAll { it.url == url }
+            }
+            saveFavoritesAsync()
+            Toast.makeText(this, getLocalizedText("removed_from_favorites", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun isFavorite(video: com.offpolice.eporner.model.Video): Boolean {
-        return getFavorites().any { it.url == video.url }
+        val url = video.url ?: return false
+        if (!isFavoritesInitialized) {
+            initFavoritesCache()
+        }
+        return favoriteUrls.contains(url)
     }
 
     private fun refreshFavoritesList(showLoader: Boolean = false) {
-        if (showLoader) {
+        val list = getFavorites()
+        if (showLoader && list.isNotEmpty()) {
+            favoritesAdapter.showSkeleton(minOf(list.size, 3))
+            binding.favoritesLoadingLayout.visibility = View.GONE
+            binding.favoritesRecyclerView.visibility = View.VISIBLE
+            binding.noFavoritesMessage.visibility = View.GONE
             lifecycleScope.launch {
-                binding.favoritesLoadingLayout.visibility = View.VISIBLE
-                binding.favoritesRecyclerView.visibility = View.INVISIBLE
-                binding.noFavoritesMessage.visibility = View.GONE
-                
-                kotlinx.coroutines.delay(400) // Beautiful smooth transition delay
-                
-                val list = getFavorites()
-                binding.favoritesLoadingLayout.visibility = View.GONE
-                binding.favoritesRecyclerView.visibility = View.VISIBLE
-                if (list.isEmpty()) {
-                    binding.noFavoritesMessage.visibility = View.VISIBLE
-                    favoritesAdapter.clear()
-                } else {
-                    binding.noFavoritesMessage.visibility = View.GONE
-                    favoritesAdapter.clear()
-                    favoritesAdapter.addVideos(list)
-                }
+                kotlinx.coroutines.delay(200)
+                favoritesAdapter.setVideos(list)
             }
         } else {
-            val list = getFavorites()
             binding.favoritesLoadingLayout.visibility = View.GONE
             binding.favoritesRecyclerView.visibility = View.VISIBLE
             if (list.isEmpty()) {
@@ -2185,25 +2444,38 @@ class MainActivity : AppCompatActivity() {
                 favoritesAdapter.clear()
             } else {
                 binding.noFavoritesMessage.visibility = View.GONE
-                favoritesAdapter.clear()
-                favoritesAdapter.addVideos(list)
+                favoritesAdapter.setVideos(list)
             }
         }
     }
 
     private fun toggleFavoriteState(video: com.offpolice.eporner.model.Video) {
-        if (isFavorite(video)) {
+        val wasFavorite = isFavorite(video)
+        if (wasFavorite) {
             removeFavorite(video)
+            favoritesAdapter.removeVideo(video)
+            if (getFavorites().isEmpty()) {
+                binding.noFavoritesMessage.alpha = 0f
+                binding.noFavoritesMessage.visibility = View.VISIBLE
+                binding.noFavoritesMessage.animate().alpha(1f).setDuration(200).start()
+            }
         } else {
             addFavorite(video)
+            binding.noFavoritesMessage.visibility = View.GONE
+            favoritesAdapter.insertVideo(0, video)
         }
-        refreshFavoritesList()
-        videoAdapter.notifyDataSetChanged()
+
+        // Targeted payload update for Home and Search lists (0 frame drop, 0 full re-bind)
+        videoAdapter.notifyFavoriteStateChanged(video.url)
+        if (::searchAdapter.isInitialized) {
+            searchAdapter.notifyFavoriteStateChanged(video.url)
+        }
     }
 
     private fun setupFavoriteToggleButton() {
         binding.btnToggleFavorite.setOnClickListener {
             val video = activeVideo ?: return@setOnClickListener
+
             toggleFavoriteState(video)
             val isNowFav = isFavorite(video)
             binding.btnToggleFavorite.text = if (isNowFav) {
@@ -2211,6 +2483,7 @@ class MainActivity : AppCompatActivity() {
             } else {
                 getLocalizedText("add_favorites", getResolvedLangCode())
             }
+            binding.btnToggleFavorite.setIconResource(if (isNowFav) R.drawable.ic_heart else R.drawable.ic_heart_outline)
         }
     }
 
@@ -2228,9 +2501,36 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupBottomNavBar() {
-        binding.tabHome.setOnClickListener { switchTab("home") }
-        binding.tabFavorites.setOnClickListener { switchTab("favorites") }
-        binding.tabSettings.setOnClickListener { switchTab("settings") }
+        binding.tabHome.setOnClickListener {
+            if (currentTabName == "home") {
+                binding.videosRecyclerView.smoothScrollToPosition(0)
+            } else {
+                switchTab("home")
+            }
+        }
+        binding.tabSearch.setOnClickListener {
+            if (currentTabName == "search") {
+                binding.searchInput.requestFocus()
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                imm?.showSoftInput(binding.searchInput, InputMethodManager.SHOW_IMPLICIT)
+            } else {
+                switchTab("search")
+            }
+        }
+        binding.tabFavorites.setOnClickListener {
+            if (currentTabName == "favorites") {
+                binding.favoritesRecyclerView.smoothScrollToPosition(0)
+            } else {
+                switchTab("favorites")
+            }
+        }
+        binding.tabSettings.setOnClickListener {
+            if (currentTabName == "settings") {
+                binding.settingsContainer.smoothScrollTo(0, 0)
+            } else {
+                switchTab("settings")
+            }
+        }
         
         switchTab(getSavedTab(), isInitialLoad = true)
     }
@@ -2244,30 +2544,56 @@ class MainActivity : AppCompatActivity() {
         updateBackCallbackState()
         
         binding.scrollableListContainer.visibility = if (tab == "home") View.VISIBLE else View.GONE
+        binding.searchScreenContainer.visibility = if (tab == "search") View.VISIBLE else View.GONE
         binding.favoritesContainer.visibility = if (tab == "favorites") View.VISIBLE else View.GONE
         binding.settingsContainer.visibility = if (tab == "settings") View.VISIBLE else View.GONE
         binding.languageSelectionScreenContainer.visibility = View.GONE
         binding.headerSection.visibility = View.VISIBLE
         
         showHeader()
+        showBottomNav()
+        if (tab == "settings") {
+            binding.telegramButtonsContainer.animate().cancel()
+            binding.telegramButtonsContainer.visibility = View.GONE
+            binding.telegramButtonsContainer.alpha = 0f
+            updateScrollToTopButtonVisibility(false)
+        }
         
         if (tab == "favorites") {
             refreshFavoritesList(showLoader = true)
         }
 
-        // Toggle search container visibility relative to selected tab
-        binding.searchContainer.visibility = if (tab == "home") View.VISIBLE else View.GONE
+        if (tab == "search") {
+            if (searchQuery.isEmpty() || searchAdapter.itemCount == 0) {
+                showSearchHistory()
+                binding.searchInput.requestFocus()
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                imm?.showSoftInput(binding.searchInput, InputMethodManager.SHOW_IMPLICIT)
+            } else {
+                hideSearchHistory()
+            }
+        } else {
+            hideSearchHistory()
+        }
 
         // Update header application title dynamically
         val resolvedCode = getResolvedLangCode()
 
-        if (tab == "home") {
-            binding.headerTitle.text = "EPORNER"
+        if (tab == "search") {
+            binding.headerTitle.visibility = View.GONE
+            binding.searchContainer.visibility = View.VISIBLE
         } else {
-            binding.headerTitle.text = getLocalizedText("tab_$tab", resolvedCode)
+            binding.headerTitle.visibility = View.VISIBLE
+            binding.searchContainer.visibility = View.GONE
+            if (tab == "home") {
+                binding.headerTitle.text = "EPORNER"
+            } else {
+                binding.headerTitle.text = getLocalizedText("tab_$tab", resolvedCode)
+            }
         }
         
         val isHome = tab == "home"
+        val isSearch = tab == "search"
         val isFavorites = tab == "favorites"
         val isSettings = tab == "settings"
 
@@ -2281,6 +2607,11 @@ class MainActivity : AppCompatActivity() {
         binding.ivTabHome.imageTintList = android.content.res.ColorStateList.valueOf(if (isHome) activeIconColor else inactiveIconColor)
         binding.tvTabHome.setTextColor(if (isHome) activeTextColor else inactiveTextColor)
 
+        binding.pillSearch.setBackgroundResource(if (isSearch) R.drawable.bg_nav_pill_active else 0)
+        binding.ivTabSearch.setImageResource(R.drawable.ic_search)
+        binding.ivTabSearch.imageTintList = android.content.res.ColorStateList.valueOf(if (isSearch) activeIconColor else inactiveIconColor)
+        binding.tvTabSearch.setTextColor(if (isSearch) activeTextColor else inactiveTextColor)
+
         binding.pillFavorites.setBackgroundResource(if (isFavorites) R.drawable.bg_nav_pill_active else 0)
         binding.ivTabFavorites.setImageResource(if (isFavorites) R.drawable.ic_heart else R.drawable.ic_heart_outline)
         binding.ivTabFavorites.imageTintList = android.content.res.ColorStateList.valueOf(if (isFavorites) activeIconColor else inactiveIconColor)
@@ -2291,50 +2622,17 @@ class MainActivity : AppCompatActivity() {
         binding.ivTabSettings.imageTintList = android.content.res.ColorStateList.valueOf(if (isSettings) activeIconColor else inactiveIconColor)
         binding.tvTabSettings.setTextColor(if (isSettings) activeTextColor else inactiveTextColor)
 
-        if (tab == "home") {
-            updateScrollToTopButtonVisibility(binding.videosRecyclerView.computeVerticalScrollOffset())
-        } else if (tab == "favorites") {
-            updateScrollToTopButtonVisibility(binding.favoritesRecyclerView.computeVerticalScrollOffset())
-        } else {
-            updateScrollToTopButtonVisibility(0)
+        val shouldShowScrollTop = when (tab) {
+            "home" -> ((binding.videosRecyclerView.layoutManager as? LinearLayoutManager)?.findFirstVisibleItemPosition() ?: 0) > 1
+            "search" -> ((binding.searchRecyclerView.layoutManager as? LinearLayoutManager)?.findFirstVisibleItemPosition() ?: 0) > 1
+            "favorites" -> ((binding.favoritesRecyclerView.layoutManager as? LinearLayoutManager)?.findFirstVisibleItemPosition() ?: 0) > 1
+            "settings" -> false
+            else -> false
         }
-
-        if (tab != "home") {
-            hideSearchHistory()
-        }
+        updateScrollToTopButtonVisibility(shouldShowScrollTop)
 
         // Recalculate component paddings as header height values vary on layout transitions
-        binding.headerSection.post {
-            if (isDestroyed || isFinishing) return@post
-            val headerHeight = binding.headerSection.height
-            val bottomMargin = (binding.bottomNavBar.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin ?: dpToPx(16)
-            val bottomHeight = binding.bottomNavBar.height + bottomMargin + dpToPx(8)
-
-            binding.videosRecyclerView.setPadding(
-                binding.videosRecyclerView.paddingLeft,
-                headerHeight,
-                binding.videosRecyclerView.paddingRight,
-                bottomHeight
-            )
-            binding.favoritesRecyclerView.setPadding(
-                binding.favoritesRecyclerView.paddingLeft,
-                headerHeight,
-                binding.favoritesRecyclerView.paddingRight,
-                bottomHeight
-            )
-            binding.settingsContainer.setPadding(
-                binding.settingsContainer.paddingLeft,
-                headerHeight,
-                binding.settingsContainer.paddingRight,
-                bottomHeight
-            )
-            binding.searchHistoryContainer.setPadding(
-                binding.searchHistoryContainer.paddingLeft,
-                headerHeight,
-                binding.searchHistoryContainer.paddingRight,
-                bottomHeight
-            )
-        }
+        updateContentPaddings()
     }
 
     private fun updateLanguageSelectorUI(lang: String) {
@@ -2351,6 +2649,18 @@ class MainActivity : AppCompatActivity() {
         binding.sepLangItemUkrainian.setBackgroundResource(if (lang == "uk") R.drawable.bg_language_item_selected else R.drawable.bg_language_item_unselected)
         binding.sepLangCheckUkrainian.visibility = if (lang == "uk") View.VISIBLE else View.GONE
 
+        binding.sepLangItemJapanese.setBackgroundResource(if (lang == "ja") R.drawable.bg_language_item_selected else R.drawable.bg_language_item_unselected)
+        binding.sepLangCheckJapanese.visibility = if (lang == "ja") View.VISIBLE else View.GONE
+
+        binding.sepLangItemKorean.setBackgroundResource(if (lang == "ko") R.drawable.bg_language_item_selected else R.drawable.bg_language_item_unselected)
+        binding.sepLangCheckKorean.visibility = if (lang == "ko") View.VISIBLE else View.GONE
+
+        binding.sepLangItemChineseSimplified.setBackgroundResource(if (lang == "zh-CN") R.drawable.bg_language_item_selected else R.drawable.bg_language_item_unselected)
+        binding.sepLangCheckChineseSimplified.visibility = if (lang == "zh-CN") View.VISIBLE else View.GONE
+
+        binding.sepLangItemChineseTraditional.setBackgroundResource(if (lang == "zh-TW") R.drawable.bg_language_item_selected else R.drawable.bg_language_item_unselected)
+        binding.sepLangCheckChineseTraditional.visibility = if (lang == "zh-TW") View.VISIBLE else View.GONE
+
         // Update readable string on settings row
         val resolvedCode = getResolvedLangCode()
         binding.settingsCurrentLanguageText.text = when (lang) {
@@ -2358,6 +2668,10 @@ class MainActivity : AppCompatActivity() {
             "en" -> "English"
             "ru" -> "Русский"
             "uk" -> "Українська"
+            "ja" -> "日本語"
+            "ko" -> "한국어"
+            "zh-CN" -> "简体中文"
+            "zh-TW" -> "繁體中文"
             else -> getLocalizedText("settings_language_system", resolvedCode)
         }
     }
@@ -2423,6 +2737,10 @@ class MainActivity : AppCompatActivity() {
                 R.id.sepLangItemEnglish -> "en"
                 R.id.sepLangItemRussian -> "ru"
                 R.id.sepLangItemUkrainian -> "uk"
+                R.id.sepLangItemJapanese -> "ja"
+                R.id.sepLangItemKorean -> "ko"
+                R.id.sepLangItemChineseSimplified -> "zh-CN"
+                R.id.sepLangItemChineseTraditional -> "zh-TW"
                 else -> "system"
             }
             val oldLang = getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE).getString("lang_code", "system") ?: "system"
@@ -2430,8 +2748,8 @@ class MainActivity : AppCompatActivity() {
                 getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE).edit()
                     .putString("lang_code", selectedLang)
                     .apply()
-                updateLanguageSelectorUI(selectedLang)
                 applyLocalization(selectedLang)
+                updateLanguageSelectorUI(selectedLang)
             }
         }
 
@@ -2439,6 +2757,10 @@ class MainActivity : AppCompatActivity() {
         binding.sepLangItemEnglish.setOnClickListener(clickListener)
         binding.sepLangItemRussian.setOnClickListener(clickListener)
         binding.sepLangItemUkrainian.setOnClickListener(clickListener)
+        binding.sepLangItemJapanese.setOnClickListener(clickListener)
+        binding.sepLangItemKorean.setOnClickListener(clickListener)
+        binding.sepLangItemChineseSimplified.setOnClickListener(clickListener)
+        binding.sepLangItemChineseTraditional.setOnClickListener(clickListener)
     }
 
     private fun setupAboutLinksClickListeners() {
@@ -2447,11 +2769,9 @@ class MainActivity : AppCompatActivity() {
             binding.btnAboutDevChannel to "https://t.me/BroadcastOFF",
             binding.btnAboutDevX to "https://x.com/OFFpolice2077",
             binding.btnAboutDevInstagram to "https://www.instagram.com/offpolice2077",
-            binding.btnAboutAdBot to "https://t.me/jisou?start=a_1741564693",
+            binding.btnAboutAdBot to "https://t.me/soso?start=a_1741564693",
             binding.btnAboutAdChat1 to "https://t.me/ChineseSearchChat",
             binding.btnAboutAdChat2 to "https://t.me/ChineSearch",
-            binding.btnAboutAdCosplay to "https://t.me/CosplayAsian",
-            binding.btnAboutAdNsfw to "https://t.me/Link_NSFW",
             binding.btnAboutApi to "https://www.eporner.com/api/v2/"
         )
 
@@ -2471,10 +2791,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun scrollToTop() {
         showHeader()
+        showBottomNav()
         val activeTab = getSavedTab()
         when (activeTab) {
             "home" -> {
                 binding.videosRecyclerView.smoothScrollToPosition(0)
+            }
+            "search" -> {
+                binding.searchRecyclerView.smoothScrollToPosition(0)
             }
             "favorites" -> {
                 binding.favoritesRecyclerView.smoothScrollToPosition(0)
@@ -2485,11 +2809,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun updateScrollToTopButtonVisibility(offset: Int) {
-        val shouldBeVisible = offset > 800
-        if (shouldBeVisible != isScrollToTopVisible) {
-            isScrollToTopVisible = shouldBeVisible
-            if (shouldBeVisible) {
+    private fun updateScrollToTopButtonVisibility(shouldBeVisible: Boolean) {
+        val targetVisible = if (currentTabName == "settings") false else shouldBeVisible
+        if (targetVisible != isScrollToTopVisible) {
+            isScrollToTopVisible = targetVisible
+            if (targetVisible) {
                 binding.btnScrollToTop.visibility = View.VISIBLE
                 binding.btnScrollToTop.alpha = 0f
                 binding.btnScrollToTop.scaleX = 0f
@@ -2516,58 +2840,87 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun getSearchHistory(): List<String> {
+    private val searchHistoryCache = mutableListOf<String>()
+    @Volatile
+    private var isSearchHistoryInitialized = false
+
+    private fun initSearchHistoryCache() {
+        if (isSearchHistoryInitialized) return
         val prefs = getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE)
-        val json = prefs.getString("search_history", null) ?: return emptyList()
-        return try {
-            val listType = Types.newParameterizedType(List::class.java, java.lang.String::class.java)
-            val adapter = moshiLocal.adapter<List<String>>(listType)
-            adapter.fromJson(json) ?: emptyList()
-        } catch (e: Exception) {
-            emptyList()
+        val json = prefs.getString("search_history", null)
+        if (!json.isNullOrEmpty()) {
+            try {
+                val listType = Types.newParameterizedType(List::class.java, java.lang.String::class.java)
+                val adapter = moshiLocal.adapter<List<String>>(listType)
+                val list = adapter.fromJson(json) ?: emptyList()
+                synchronized(searchHistoryCache) {
+                    searchHistoryCache.clear()
+                    searchHistoryCache.addAll(list)
+                }
+            } catch (_: Exception) {}
+        }
+        isSearchHistoryInitialized = true
+    }
+
+    private fun getSearchHistory(): List<String> {
+        if (!isSearchHistoryInitialized) {
+            initSearchHistoryCache()
+        }
+        return synchronized(searchHistoryCache) { ArrayList(searchHistoryCache) }
+    }
+
+    private fun saveSearchHistoryAsync() {
+        val listCopy = synchronized(searchHistoryCache) { ArrayList(searchHistoryCache) }
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val prefs = getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE)
+                val listType = Types.newParameterizedType(List::class.java, java.lang.String::class.java)
+                val adapter = moshiLocal.adapter<List<String>>(listType)
+                val json = adapter.toJson(listCopy)
+                prefs.edit().putString("search_history", json).apply()
+            } catch (_: Exception) {}
         }
     }
 
     private fun saveSearchQuery(query: String) {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return
-        val currentHistory = getSearchHistory().toMutableList()
-        currentHistory.remove(trimmed) // remove duplicates
-        currentHistory.add(0, trimmed) // add to front
-        if (currentHistory.size > 15) {
-            currentHistory.removeAt(currentHistory.size - 1) // limit to 15
+        if (!isSearchHistoryInitialized) initSearchHistoryCache()
+        synchronized(searchHistoryCache) {
+            searchHistoryCache.remove(trimmed)
+            searchHistoryCache.add(0, trimmed)
+            if (searchHistoryCache.size > 15) {
+                searchHistoryCache.removeAt(searchHistoryCache.size - 1)
+            }
         }
-        val prefs = getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE)
-        try {
-            val listType = Types.newParameterizedType(List::class.java, java.lang.String::class.java)
-            val adapter = moshiLocal.adapter<List<String>>(listType)
-            val json = adapter.toJson(currentHistory)
-            prefs.edit().putString("search_history", json).apply()
-        } catch (_: Exception) {}
+        saveSearchHistoryAsync()
     }
 
     private fun removeSearchQuery(query: String) {
-        val currentHistory = getSearchHistory().toMutableList()
-        if (currentHistory.remove(query)) {
-            val prefs = getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE)
-            try {
-                val listType = Types.newParameterizedType(List::class.java, java.lang.String::class.java)
-                val adapter = moshiLocal.adapter<List<String>>(listType)
-                val json = adapter.toJson(currentHistory)
-                prefs.edit().putString("search_history", json).apply()
-            } catch (_: Exception) {}
+        if (!isSearchHistoryInitialized) initSearchHistoryCache()
+        val removed = synchronized(searchHistoryCache) {
+            searchHistoryCache.remove(query)
+        }
+        if (removed) {
+            saveSearchHistoryAsync()
             updateSearchHistoryUI()
         }
     }
 
     private fun clearSearchHistory() {
-        val prefs = getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE)
-        prefs.edit().remove("search_history").apply()
+        synchronized(searchHistoryCache) {
+            searchHistoryCache.clear()
+        }
+        isSearchHistoryInitialized = true
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val prefs = getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE)
+            prefs.edit().remove("search_history").apply()
+        }
         updateSearchHistoryUI()
     }
 
     private fun showSearchHistory() {
-        if (getSavedTab() != "home") return
+        if (getSavedTab() != "search") return
         updateSearchHistoryUI()
         binding.searchHistoryContainer.visibility = View.VISIBLE
         updateBackCallbackState()

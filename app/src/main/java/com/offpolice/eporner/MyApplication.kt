@@ -12,14 +12,6 @@ class MyApplication : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            try {
-                createAttributionContext("default")
-            } catch (e: Exception) {
-                // Ignore if attribution context cannot be created
-            }
-        }
-        EpornerClient.initCache(this)
     }
 
     override fun newImageLoader(): ImageLoader {
@@ -32,11 +24,14 @@ class MyApplication : Application(), ImageLoaderFactory {
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(25 * 1024 * 1024L) // 25 MB
+                    .maxSizeBytes(30 * 1024 * 1024L) // 30 MB
                     .build()
             }
             .okHttpClient { EpornerClient.okHttpClient }
-            .crossfade(true)
+            .allowRgb565(true)
+            .bitmapConfig(android.graphics.Bitmap.Config.RGB_565)
+            .crossfade(150)
+            .respectCacheHeaders(false)
             .build()
     }
 }

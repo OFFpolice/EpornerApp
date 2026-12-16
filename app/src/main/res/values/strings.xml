@@ -15,6 +15,7 @@
     <string name="favorites_loading">Loading favorites...</string>
     <string name="loading_indicator_text">Loading...</string>
     <string name="tab_home">Home</string>
+    <string name="tab_search">Search</string>
     <string name="tab_favorites">Favorites</string>
     <string name="tab_about">About us</string>
     <string name="tab_settings">Settings</string>
@@ -25,7 +26,7 @@
     <string name="about_dev_header">Dev</string>
     <string name="about_ad_header">Useful Links</string>
     <string name="about_api_header">Developer API</string>
-    <string name="settings_language_header">Interface Language</string>
+    <string name="settings_language_header">Language</string>
     <string name="settings_language_system">System Default</string>
     <string name="search_history_title">Search History</string>
     <string name="clear_history">Clear all</string>
@@ -59,4 +60,7 @@
     <string name="chip_popular">Popular</string>
     <string name="chip_latest">Latest</string>
     <string name="chip_top_rated">Top Rated</string>
+    <string name="modal_more_expand">...more</string>
+    <string name="modal_less_collapse">Show less</string>
+    <string name="modal_related_videos">Up next</string>
 </resources>

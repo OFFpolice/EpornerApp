@@ -5,21 +5,21 @@ import com.squareup.moshi.JsonClass
 
 @JsonClass(generateAdapter = true)
 data class EpornerResponse(
-    @Json(name = "vld") val isValid: Int? = null,
-    @Json(name = "total_results") val totalResults: Int? = null,
-    @Json(name = "total_pages") val totalPages: Int? = null,
-    @Json(name = "videos") val videos: List<Video>? = null
+    @param:Json(name = "vld") val isValid: Int? = null,
+    @param:Json(name = "total_results") val totalResults: Int? = null,
+    @param:Json(name = "total_pages") val totalPages: Int? = null,
+    @param:Json(name = "videos") val videos: List<Video>? = null
 )
 
 @JsonClass(generateAdapter = true)
 data class Video(
-    @Json(name = "title") val title: String? = null,
-    @Json(name = "embed") val embed: String? = null,
-    @Json(name = "url") val url: String? = null,
-    @Json(name = "length_min") val lengthMin: String? = null,
-    @Json(name = "length_sec") val lengthSec: Int? = null,
-    @Json(name = "default_thumb") val defaultThumb: Thumb? = null,
-    @Json(name = "thumbs") val thumbs: List<Thumb>? = null
+    @param:Json(name = "title") val title: String? = null,
+    @param:Json(name = "embed") val embed: String? = null,
+    @param:Json(name = "url") val url: String? = null,
+    @param:Json(name = "length_min") val lengthMin: String? = null,
+    @param:Json(name = "length_sec") val lengthSec: Int? = null,
+    @param:Json(name = "default_thumb") val defaultThumb: Thumb? = null,
+    @param:Json(name = "thumbs") val thumbs: List<Thumb>? = null
 ) {
     fun getFormattedTitle(): String {
         val raw = title
@@ -139,6 +139,6 @@ data class Video(
 
 @JsonClass(generateAdapter = true)
 data class Thumb(
-    @Json(name = "size") val size: String? = null,
-    @Json(name = "src") val src: String? = null
+    @param:Json(name = "size") val size: String? = null,
+    @param:Json(name = "src") val src: String? = null
 )

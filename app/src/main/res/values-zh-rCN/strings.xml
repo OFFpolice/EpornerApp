@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EPORNER</string>
+    <string name="search_hint">搜索视频...</string>
+    <string name="loading_content">正在加载内容...</string>
+    <string name="please_wait">请稍候...</string>
+    <string name="enter_query">请在上方输入关键词开始搜索</string>
+    <string name="no_results">未找到相关视频</string>
+    <string name="error_msg">出错了，请重试。</string>
+    <string name="reached_end">已到底部 — 全部内容已加载完毕</string>
+    <string name="copy_link">复制链接</string>
+    <string name="add_favorites">添加到收藏</string>
+    <string name="remove_favorites">从收藏中移除</string>
+    <string name="favorites_empty">收藏夹暂无内容</string>
+    <string name="favorites_loading">正在加载收藏...</string>
+    <string name="loading_indicator_text">加载中...</string>
+    <string name="tab_home">首页</string>
+    <string name="tab_search">搜索</string>
+    <string name="tab_favorites">收藏</string>
+    <string name="tab_about">关于</string>
+    <string name="tab_settings">设置</string>
+    <string name="about_info_header">关于我们</string>
+    <string name="about_info_text">本应用提供 EPORNER 平台合法媒体内容的便捷搜索与观看体验。支持全屏播放器、视频收藏以及多语言界面。\n\n专注于设计、性能与用户隐私打造。</string>
+    <string name="about_disclaimer_header">免责声明</string>
+    <string name="about_disclaimer_text">所有视频均通过 EPORNER 开放 API 直接提供。本应用不存储、不托管也不上传任何受版权保护的内容。用户应遵守所在地区关于内容访问的法律法规。</string>
+    <string name="about_dev_header">开发者</string>
+    <string name="about_ad_header">实用链接</string>
+    <string name="about_api_header">开发者 API</string>
+    <string name="settings_language_header">语言</string>
+    <string name="settings_language_system">跟随系统</string>
+    <string name="search_history_title">搜索历史</string>
+    <string name="clear_history">全部清除</string>
+    <string name="select_quality_title">选择视频画质</string>
+    <string name="download_video">下载视频</string>
+    <string name="download_cover">下载封面</string>
+
+    <!-- Added Notification & Download messages -->
+    <string name="added_to_favorites">已添加到收藏</string>
+    <string name="removed_from_favorites">已从收藏中移除</string>
+    <string name="link_copied">链接已复制到剪贴板</string>
+    <string name="download_started">开始下载</string>
+    <string name="download_error">下载出错</string>
+    <string name="could_not_open_link">无法打开链接</string>
+    <string name="link_not_found">未找到链接</string>
+    <string name="video_not_selected">未选择视频</string>
+    <string name="quality_unavailable">暂无可下载的视频画质</string>
+    <string name="cover_unavailable">暂无可下载的封面</string>
+    <string name="error_fetching_link_fallback">获取链接失败，已切换至默认播放器</string>
+    <string name="quality_changed_to">画质已切换为 %1$s</string>
+    <string name="error_changing_quality">切换画质时出错</string>
+    <string name="quality_unavailable_playback">该画质不可用</string>
+    <string name="playback_error">播放出错</string>
+    <string name="download_started_path">下载已开始，文件将保存至 Download/Eporner/%1$s</string>
+    <string name="search_history_empty">搜索历史为空</string>
+    <string name="seek_seconds_left">-%1$d秒</string>
+    <string name="seek_seconds_right">+%1$d秒</string>
+    <string name="player_screen_locked">屏幕已锁定</string>
+    <string name="player_screen_unlocked">屏幕已解锁</string>
+    <string name="chip_recommendations">推荐</string>
+    <string name="chip_popular">热门</string>
+    <string name="chip_latest">最新</string>
+    <string name="chip_top_rated">高分</string>
+</resources>

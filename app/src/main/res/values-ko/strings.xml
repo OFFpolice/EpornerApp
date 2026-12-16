@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EPORNER</string>
+    <string name="search_hint">동영상 검색...</string>
+    <string name="loading_content">콘텐츠 불러오는 중...</string>
+    <string name="please_wait">잠시만 기다려 주세요...</string>
+    <string name="enter_query">검색어를 위에 입력해 주세요</string>
+    <string name="no_results">동영상을 찾을 수 없습니다</string>
+    <string name="error_msg">문제가 발생했습니다. 다시 시도해 주세요.</string>
+    <string name="reached_end">끝에 도달했습니다 — 모든 콘텐츠를 불러왔습니다</string>
+    <string name="copy_link">링크 복사</string>
+    <string name="add_favorites">즐겨찾기에 추가</string>
+    <string name="remove_favorites">즐겨찾기에서 삭제</string>
+    <string name="favorites_empty">즐겨찾기가 비어 있습니다</string>
+    <string name="favorites_loading">즐겨찾기 불러오는 중...</string>
+    <string name="loading_indicator_text">불러오는 중...</string>
+    <string name="tab_home">홈</string>
+    <string name="tab_search">검색</string>
+    <string name="tab_favorites">즐겨찾기</string>
+    <string name="tab_about">정보</string>
+    <string name="tab_settings">설정</string>
+    <string name="about_info_header">앱 정보</string>
+    <string name="about_info_text">이 앱은 EPORNER 플랫폼의 합법적인 미디어 콘텐츠를 쉽고 빠르게 검색하고 시청할 수 있도록 지원합니다. 전체 화면 플레이어, 즐겨찾기 저장 및 다양한 인터페이스 언어를 제공합니다.\n\n디자인, 성능 및 사용자 개인정보 보호를 중심으로 개발되었습니다.</string>
+    <string name="about_disclaimer_header">면책 조항</string>
+    <string name="about_disclaimer_text">모든 동영상은 공개 EPORNER API를 통해 직접 제공됩니다. 본 앱은 저작권이 있는 자료를 저장, 호스팅 또는 업로드하지 않습니다. 사용자는 콘텐츠 이용과 관련된 현지 법률을 준수해야 합니다.</string>
+    <string name="about_dev_header">개발자</string>
+    <string name="about_ad_header">유용한 링크</string>
+    <string name="about_api_header">개발자 API</string>
+    <string name="settings_language_header">언어</string>
+    <string name="settings_language_system">시스템 기본값</string>
+    <string name="search_history_title">검색 기록</string>
+    <string name="clear_history">모두 지우기</string>
+    <string name="select_quality_title">동영상 화질 선택</string>
+    <string name="download_video">동영상 다운로드</string>
+    <string name="download_cover">커버 이미지 다운로드</string>
+
+    <!-- Added Notification & Download messages -->
+    <string name="added_to_favorites">즐겨찾기에 추가되었습니다</string>
+    <string name="removed_from_favorites">즐겨찾기에서 삭제되었습니다</string>
+    <string name="link_copied">링크가 클립보드에 복사되었습니다</string>
+    <string name="download_started">다운로드를 시작했습니다</string>
+    <string name="download_error">다운로드 오류</string>
+    <string name="could_not_open_link">링크를 열 수 없습니다</string>
+    <string name="link_not_found">링크를 찾을 수 없습니다</string>
+    <string name="video_not_selected">선택된 동영상이 없습니다</string>
+    <string name="quality_unavailable">다운로드할 수 있는 화질이 없습니다</string>
+    <string name="cover_unavailable">다운로드할 수 있는 커버가 없습니다</string>
+    <string name="error_fetching_link_fallback">링크를 가져오지 못해 기본 플레이어로 전환했습니다</string>
+    <string name="quality_changed_to">화질이 %1$s(으)로 변경되었습니다</string>
+    <string name="error_changing_quality">화질 변경 중 오류가 발생했습니다</string>
+    <string name="quality_unavailable_playback">선택한 화질을 사용할 수 없습니다</string>
+    <string name="playback_error">재생 오류</string>
+    <string name="download_started_path">다운로드를 시작했습니다. 저장 위치: Download/Eporner/%1$s</string>
+    <string name="search_history_empty">검색 기록이 비어 있습니다</string>
+    <string name="seek_seconds_left">-%1$d초</string>
+    <string name="seek_seconds_right">+%1$d초</string>
+    <string name="player_screen_locked">화면이 잠겼습니다</string>
+    <string name="player_screen_unlocked">화면 잠금이 해제되었습니다</string>
+    <string name="chip_recommendations">추천</string>
+    <string name="chip_popular">인기</string>
+    <string name="chip_latest">최신</string>
+    <string name="chip_top_rated">최고 평점</string>
+</resources>
