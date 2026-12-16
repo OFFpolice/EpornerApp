@@ -60,4 +60,22 @@
     <string name="chip_popular">熱門</string>
     <string name="chip_latest">最新</string>
     <string name="chip_top_rated">最高評分</string>
+
+    <!-- App Updates -->
+    <string name="settings_update_header">應用程式更新</string>
+    <string name="settings_check_updates">檢查更新</string>
+    <string name="update_available_title">發現新版本</string>
+    <string name="update_available_badge">新版本: %1$s</string>
+    <string name="update_up_to_date">目前已是最新版本 (%1$s)</string>
+    <string name="update_check_failed">檢查更新失敗</string>
+    <string name="update_repo_not_configured">自動更新僅於 GitHub Releases 版本中可用</string>
+    <string name="update_release_notes_empty">修復已知問題並提升穩定性。</string>
+    <string name="update_action_download">立即更新</string>
+    <string name="update_action_install">立即安裝</string>
+    <string name="update_action_later">稍後</string>
+    <string name="update_action_cancel">取消</string>
+    <string name="update_downloading">正在下載更新...</string>
+    <string name="update_download_failed">下載更新失敗</string>
+    <string name="update_permission_required">請允許安裝來自此來源的應用程式以完成更新</string>
+    <string name="update_no_apk_asset">未在發佈版本中找到 APK 檔案</string>
 </resources>

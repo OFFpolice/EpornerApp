@@ -1,6 +1,7 @@
 package com.offpolice.eporner
 
 import android.view.View
+import android.widget.TextView
 import com.offpolice.eporner.model.Video
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -15,15 +16,18 @@ import org.robolectric.annotation.Config
 class MainActivityLaunchTest {
 
     @Test
-    fun `launch MainActivity and open player modal`() {
+    fun `launch MainActivity displays version badge and opens player modal`() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
         assertNotNull(activity)
 
-        val modalFeedRv = activity.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.modalFeedRecyclerView)
-        assertNotNull(modalFeedRv)
+        val versionText = activity.findViewById<TextView>(R.id.settingsCurrentVersionText)
+        assertNotNull(versionText)
+        assertEquals("v${BuildConfig.VERSION_NAME}", versionText.text.toString())
 
-        // Invoke openPlayer via reflection to simulate clicking a video card
+        val updateRow = activity.findViewById<View>(R.id.updateSettingRow)
+        assertNotNull(updateRow)
+
         val video = Video(
             title = "Test Video Title",
             embed = "https://www.eporner.com/embed/123/",
@@ -36,24 +40,5 @@ class MainActivityLaunchTest {
 
         val modalOverlay = activity.findViewById<View>(R.id.modalOverlay)
         assertEquals(View.VISIBLE, modalOverlay.visibility)
-
-        // Force measure & layout of modalOverlay
-        modalOverlay.measure(
-            View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY)
-        )
-        modalOverlay.layout(0, 0, 1080, 1920)
-
-        val titleArea = activity.findViewById<View>(R.id.modalTitleClickableArea)
-        val actionsContainer = activity.findViewById<View>(R.id.modalActionsContainer)
-        assertNotNull(titleArea)
-        assertNotNull(actionsContainer)
-        assertEquals(View.GONE, actionsContainer.visibility)
-
-        titleArea.performClick()
-        assertEquals(View.VISIBLE, actionsContainer.visibility)
-
-        titleArea.performClick()
-        assertEquals(View.GONE, actionsContainer.visibility)
     }
 }

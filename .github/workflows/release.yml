@@ -1,0 +1,144 @@
+name: Build and Release APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Tag for release (e.g. v1.0.1)'
+        required: false
+        default: ''
+      release_title:
+        description: 'Release title'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare permanent keystores
+        run: |
+          if [ -f "debug.keystore.base64" ]; then
+            tr -d '\n\r ' < debug.keystore.base64 | base64 -d > debug.keystore
+          fi
+          if [ ! -f "debug.keystore" ]; then
+            keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Debug,O=Debug,C=US"
+          fi
+
+          if [ -n "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | tr -d '\n\r ' | base64 -d > release.keystore
+            echo "Restored release.keystore from GitHub Secret RELEASE_KEYSTORE_BASE64."
+          elif [ -f "release.keystore.base64" ]; then
+            tr -d '\n\r ' < release.keystore.base64 | base64 -d > release.keystore
+            echo "Restored permanent release.keystore from release.keystore.base64."
+          else
+            echo "Error: Neither RELEASE_KEYSTORE_BASE64 secret nor release.keystore.base64 found!"
+            exit 1
+          fi
+
+          keytool -list -v -keystore release.keystore -storepass android | grep -E "Alias name|SHA1|SHA256" || true
+
+      - name: Determine Release Tag & Version
+        id: release_info
+        run: |
+          if [ -n "${{ github.event.inputs.tag_name }}" ]; then
+            RAW_TAG="${{ github.event.inputs.tag_name }}"
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            RAW_TAG="${GITHUB_REF#refs/tags/}"
+          else
+            LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+            if [ -n "$LATEST_TAG" ]; then
+              RAW_TAG="$LATEST_TAG"
+            else
+              RAW_TAG="v1.0.0"
+            fi
+          fi
+
+          CLEAN_VER="${RAW_TAG#v}"
+          CLEAN_VER="${CLEAN_VER#V}"
+          TAG="v${CLEAN_VER}"
+
+          BASE_VER="${CLEAN_VER%%-*}"
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$BASE_VER"
+          MAJOR=$(echo "${MAJOR:-1}" | tr -cd '0-9')
+          MINOR=$(echo "${MINOR:-0}" | tr -cd '0-9')
+          PATCH=$(echo "${PATCH:-0}" | tr -cd '0-9')
+          VERSION_CODE=$(( ${MAJOR:-1} * 10000 + ${MINOR:-0} * 100 + ${PATCH:-0} ))
+
+          if [ -n "${{ github.event.inputs.release_title }}" ]; then
+            TITLE="${{ github.event.inputs.release_title }}"
+          else
+            TITLE="EPORNER $TAG"
+          fi
+
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+          echo "version_name=$CLEAN_VER" >> $GITHUB_OUTPUT
+          echo "version_code=$VERSION_CODE" >> $GITHUB_OUTPUT
+          echo "title=$TITLE" >> $GITHUB_OUTPUT
+          echo "Building release tag=$TAG versionName=$CLEAN_VER versionCode=$VERSION_CODE repo=${{ github.repository }}"
+
+      - name: Build Release APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --stacktrace \
+            -PversionName="${{ steps.release_info.outputs.version_name }}" \
+            -PversionCode="${{ steps.release_info.outputs.version_code }}" \
+            -PgithubRepo="${{ github.repository }}"
+
+      - name: Verify & Package Release APK
+        run: |
+          APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            echo "Error: $APK_PATH was not generated!"
+            exit 1
+          fi
+          OUT_APK="eporner-${{ steps.release_info.outputs.tag }}.apk"
+          cp "$APK_PATH" "$OUT_APK"
+          ls -lh "$APK_PATH" "$OUT_APK"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" "$ANDROID_SDK_ROOT/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$OUT_APK"
+          fi
+
+      - name: Upload APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release_info.outputs.tag }}
+          name: ${{ steps.release_info.outputs.title }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: |
+            eporner-${{ steps.release_info.outputs.tag }}.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: eporner-${{ steps.release_info.outputs.tag }}-apk
+          path: eporner-${{ steps.release_info.outputs.tag }}.apk
+          retention-days: 30

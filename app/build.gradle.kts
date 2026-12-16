@@ -1,5 +1,6 @@
 import java.lang.reflect.Proxy
 import java.lang.reflect.InvocationHandler
+import java.util.Base64
 
 buildscript {
   repositories {
@@ -206,6 +207,44 @@ try {
   e.printStackTrace()
 }
 
+// Restore permanent release.keystore from release.keystore.base64 if present
+val releaseKeystoreFile = file("${rootDir}/release.keystore")
+val releaseKeystoreB64 = file("${rootDir}/release.keystore.base64")
+if (!releaseKeystoreFile.exists() && releaseKeystoreB64.exists()) {
+  try {
+    val cleanB64 = releaseKeystoreB64.readText().replace(Regex("\\s+"), "")
+    releaseKeystoreFile.writeBytes(Base64.getDecoder().decode(cleanB64))
+    println("Restored permanent release.keystore from release.keystore.base64")
+  } catch (e: Exception) {
+    println("Failed restoring release.keystore.base64: ${e.message}")
+  }
+}
+
+val resolvedVersionName = ((project.findProperty("versionName") as? String)
+  ?: System.getenv("VERSION_NAME")
+  ?: "1.0.0")
+  .removePrefix("v")
+  .removePrefix("V")
+  .trim()
+  .ifEmpty { "1.0.0" }
+
+val resolvedVersionCode = ((project.findProperty("versionCode") as? String)
+  ?: System.getenv("VERSION_CODE"))
+  ?.toIntOrNull()
+  ?: run {
+    val base = resolvedVersionName.substringBefore("-")
+    val parts = base.split(".")
+    val major = parts.getOrNull(0)?.filter { it.isDigit() }?.toIntOrNull() ?: 1
+    val minor = parts.getOrNull(1)?.filter { it.isDigit() }?.toIntOrNull() ?: 0
+    val patch = parts.getOrNull(2)?.filter { it.isDigit() }?.toIntOrNull() ?: 0
+    major * 10000 + minor * 100 + patch
+  }
+
+val resolvedGithubRepo = ((project.findProperty("githubRepo") as? String)
+  ?: System.getenv("GITHUB_REPOSITORY")
+  ?: "")
+  .trim()
+
 android {
   namespace = "com.offpolice.eporner"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
@@ -214,8 +253,9 @@ android {
     applicationId = "com.offpolice.eporner"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = resolvedVersionCode
+    versionName = resolvedVersionName
+    buildConfigField("String", "GITHUB_REPO", "\"$resolvedGithubRepo\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

@@ -59,6 +59,11 @@ import android.provider.Settings
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts
+import com.offpolice.eporner.databinding.DialogAppUpdateBinding
+import com.offpolice.eporner.update.AppUpdateManager
+import com.offpolice.eporner.update.UpdateCheckResult
+import kotlinx.coroutines.Job
 
 class MainActivity : AppCompatActivity() {
 
@@ -97,6 +102,20 @@ class MainActivity : AppCompatActivity() {
     private var fullscreenBackButton: View? = null
     private var activeVideoQualities: Map<String, String> = emptyMap()
     private var selectedQuality: String? = null
+    private var modalWebView: WebView? = null
+
+    private var availableUpdate: UpdateCheckResult.UpdateAvailable? = null
+    private var pendingInstallApkFile: File? = null
+    private var updateDownloadJob: Job? = null
+    private var isCheckingUpdates: Boolean = false
+    private val installPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        val apkFile = pendingInstallApkFile
+        if (apkFile != null && apkFile.exists() && AppUpdateManager.canInstallPackages(this)) {
+            launchApkInstaller(apkFile)
+        }
+    }
 
     private var lastTapTime = 0L
     private var seekAccumulation = 0
@@ -202,9 +221,6 @@ class MainActivity : AppCompatActivity() {
         // Setup OnBackPressedCallback
         onBackPressedDispatcher.addCallback(this, backPressedCallback)
 
-        // Setup WebView properties
-        setupWebView()
-
         // Setup RecyclerView
         setupRecyclerView()
 
@@ -231,6 +247,9 @@ class MainActivity : AppCompatActivity() {
 
         // Setup preferences listeners (languages and themes)
         setupSettingsListeners()
+
+        // Setup app update checker in Settings
+        setupUpdateChecker()
 
         // Setup click listeners for link buttons under the About screen
         setupAboutLinksClickListeners()
@@ -442,14 +461,27 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupWebView() {
-        binding.modalWebView.apply {
+    private fun getOrCreateWebView(): WebView {
+        modalWebView?.let { return it }
+        try {
+            val appWebViewDir = File(applicationInfo.dataDir, "app_webview")
+            if (appWebViewDir.exists()) {
+                appWebViewDir.listFiles()?.forEach { file ->
+                    if (file.name.startsWith("variations_seed")) {
+                        file.delete()
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+
+        val webView = WebView(this).apply {
+            setBackgroundColor(Color.BLACK)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
             settings.useWideViewPort = true
             settings.loadWithOverviewMode = true
-            
+
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
                     return false // Let WebView load pages internally
@@ -515,6 +547,13 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+        binding.modalWebViewContainer.removeAllViews()
+        binding.modalWebViewContainer.addView(
+            webView,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        )
+        modalWebView = webView
+        return webView
     }
 
     private val sharedViewPool by lazy {
@@ -1160,7 +1199,7 @@ class MainActivity : AppCompatActivity() {
         // Reset player state and show video preview thumbnail from API
         releasePlayer()
         binding.modalPlayerView.visibility = View.GONE
-        binding.modalWebView.visibility = View.GONE
+        binding.modalWebViewContainer.visibility = View.GONE
         binding.playerLoadingLayout.visibility = View.GONE
         binding.playerPreviewContainer.visibility = View.VISIBLE
 
@@ -1188,7 +1227,7 @@ class MainActivity : AppCompatActivity() {
         if (pageUrl.isNotEmpty()) {
             binding.playerLoadingLayout.visibility = View.VISIBLE
             binding.modalPlayerView.visibility = View.GONE
-            binding.modalWebView.visibility = View.GONE
+            binding.modalWebViewContainer.visibility = View.GONE
 
             lifecycleScope.launch {
                 val formatsResult = withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -1223,7 +1262,7 @@ class MainActivity : AppCompatActivity() {
 
                 if (formatsMap.isNotEmpty()) {
                     binding.modalPlayerView.visibility = View.VISIBLE
-                    binding.modalWebView.visibility = View.GONE
+                    binding.modalWebViewContainer.visibility = View.GONE
                     
                     val sortedQualities = formatsMap.keys.sortedWith(Comparator { q1, q2 ->
                         val h1 = q1.replace("p", "").toIntOrNull() ?: 0
@@ -1239,16 +1278,16 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     // Fallback to webview embed player
                     binding.modalPlayerView.visibility = View.GONE
-                    binding.modalWebView.visibility = View.VISIBLE
-                    binding.modalWebView.loadUrl(embedUrl ?: "")
+                    binding.modalWebViewContainer.visibility = View.VISIBLE
+                    getOrCreateWebView().loadUrl(embedUrl ?: "")
                     Toast.makeText(this@MainActivity, getLocalizedText("error_fetching_link_fallback", getResolvedLangCode()), Toast.LENGTH_LONG).show()
                 }
             }
         } else {
             binding.playerLoadingLayout.visibility = View.GONE
             binding.modalPlayerView.visibility = View.GONE
-            binding.modalWebView.visibility = View.VISIBLE
-            binding.modalWebView.loadUrl(embedUrl ?: "")
+            binding.modalWebViewContainer.visibility = View.VISIBLE
+            getOrCreateWebView().loadUrl(embedUrl ?: "")
         }
     }
 
@@ -2037,7 +2076,8 @@ class MainActivity : AppCompatActivity() {
             .setInterpolator(android.view.animation.AccelerateInterpolator())
             .withEndAction {
                 binding.modalOverlay.visibility = View.GONE
-                binding.modalWebView.loadUrl("about:blank") // stops video/audio playback
+                binding.modalWebViewContainer.visibility = View.GONE
+                modalWebView?.loadUrl("about:blank") // stops video/audio playback
                 updateBackCallbackState()
             }
             .start()
@@ -2226,6 +2266,22 @@ class MainActivity : AppCompatActivity() {
             "chip_popular" -> R.string.chip_popular
             "chip_latest" -> R.string.chip_latest
             "chip_top_rated" -> R.string.chip_top_rated
+            "settings_update_header" -> R.string.settings_update_header
+            "settings_check_updates" -> R.string.settings_check_updates
+            "update_available_title" -> R.string.update_available_title
+            "update_available_badge" -> R.string.update_available_badge
+            "update_up_to_date" -> R.string.update_up_to_date
+            "update_check_failed" -> R.string.update_check_failed
+            "update_repo_not_configured" -> R.string.update_repo_not_configured
+            "update_release_notes_empty" -> R.string.update_release_notes_empty
+            "update_action_download" -> R.string.update_action_download
+            "update_action_install" -> R.string.update_action_install
+            "update_action_later" -> R.string.update_action_later
+            "update_action_cancel" -> R.string.update_action_cancel
+            "update_downloading" -> R.string.update_downloading
+            "update_download_failed" -> R.string.update_download_failed
+            "update_permission_required" -> R.string.update_permission_required
+            "update_no_apk_asset" -> R.string.update_no_apk_asset
             else -> resources.getIdentifier(key, "string", packageName)
         }
     }
@@ -2318,6 +2374,10 @@ class MainActivity : AppCompatActivity() {
         binding.settingsLanguageHeader.text = getLocalizedText("settings_language_header", resolvedCode)
         binding.languageSelectionScreenTitle.text = getLocalizedText("settings_language_header", resolvedCode)
         binding.sepLangTextSystem.text = getLocalizedText("settings_language_system", resolvedCode)
+
+        binding.settingsSectionUpdateHeader.text = getLocalizedText("settings_update_header", resolvedCode)
+        binding.settingsUpdateTitle.text = getLocalizedText("settings_check_updates", resolvedCode)
+        updateVersionStatusUI()
 
         binding.noFavoritesMessage.text = getLocalizedText("favorites_empty", resolvedCode)
 
@@ -3056,7 +3116,11 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         releasePlayer()
         super.onDestroy()
-        binding.modalWebView.destroy()
+        modalWebView?.let { wv ->
+            binding.modalWebViewContainer.removeView(wv)
+            wv.destroy()
+        }
+        modalWebView = null
     }
 
     private fun runSplashAnimation() {
@@ -3105,6 +3169,9 @@ class MainActivity : AppCompatActivity() {
                     if (videoAdapter.itemCount == 0) {
                         loadVideos(isNewSearch = true)
                     }
+                    if (BuildConfig.GITHUB_REPO.isNotBlank()) {
+                        checkForUpdates(isManual = false)
+                    }
                 }
                 .start()
         }, 2200)
@@ -3137,6 +3204,248 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) {
             Log.e("MainActivity", "Download failed", e)
             Toast.makeText(this, String.format(getLocalizedText("download_error", getResolvedLangCode()), e.localizedMessage ?: ""), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    // --- IN-APP GITHUB UPDATE ENGINE ---
+
+    private fun setupUpdateChecker() {
+        updateVersionStatusUI()
+        binding.updateSettingRow.setOnClickListener {
+            val cachedUpdate = availableUpdate
+            if (cachedUpdate != null) {
+                showUpdateDialog(cachedUpdate)
+            } else {
+                checkForUpdates(isManual = true)
+            }
+        }
+    }
+
+    private fun updateVersionStatusUI() {
+        val resolvedCode = getResolvedLangCode()
+        val update = availableUpdate
+        if (update != null) {
+            binding.updateAvailableDot.visibility = View.VISIBLE
+            binding.settingsCurrentVersionText.text = String.format(
+                getLocalizedText("update_available_badge", resolvedCode),
+                update.displayVersion
+            )
+            binding.settingsCurrentVersionText.setTextColor(getColor(R.color.brand_red))
+        } else {
+            binding.updateAvailableDot.visibility = View.GONE
+            binding.settingsCurrentVersionText.text = AppUpdateManager.formatDisplayVersion(BuildConfig.VERSION_NAME)
+            binding.settingsCurrentVersionText.setTextColor(getColor(R.color.text_grey))
+        }
+    }
+
+    private fun checkForUpdates(isManual: Boolean) {
+        if (isCheckingUpdates) return
+        val resolvedCode = getResolvedLangCode()
+        val repo = BuildConfig.GITHUB_REPO
+        if (repo.isBlank()) {
+            if (isManual) {
+                Toast.makeText(this, getLocalizedText("update_repo_not_configured", resolvedCode), Toast.LENGTH_LONG).show()
+            }
+            return
+        }
+
+        isCheckingUpdates = true
+        if (isManual) {
+            binding.settingsUpdateProgress.visibility = View.VISIBLE
+            binding.settingsUpdateChevron.visibility = View.GONE
+        }
+
+        lifecycleScope.launch {
+            try {
+                when (val result = AppUpdateManager.checkForUpdate(repo, BuildConfig.VERSION_NAME)) {
+                    is UpdateCheckResult.UpdateAvailable -> {
+                        availableUpdate = result
+                        updateVersionStatusUI()
+                        val dismissedTag = getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE)
+                            .getString("dismissed_update_tag", null)
+                        if (isManual || dismissedTag != result.displayVersion) {
+                            showUpdateDialog(result)
+                        }
+                    }
+                    is UpdateCheckResult.UpToDate -> {
+                        availableUpdate = null
+                        updateVersionStatusUI()
+                        if (isManual) {
+                            Toast.makeText(
+                                this@MainActivity,
+                                String.format(getLocalizedText("update_up_to_date", resolvedCode), result.currentVersion),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                    is UpdateCheckResult.NoRepoConfigured -> {
+                        if (isManual) {
+                            Toast.makeText(this@MainActivity, getLocalizedText("update_repo_not_configured", resolvedCode), Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    is UpdateCheckResult.Error -> {
+                        Log.w("MainActivity", "Update check failed: ${result.message}")
+                        if (isManual) {
+                            Toast.makeText(this@MainActivity, getLocalizedText("update_check_failed", resolvedCode), Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            } finally {
+                isCheckingUpdates = false
+                binding.settingsUpdateProgress.visibility = View.GONE
+                binding.settingsUpdateChevron.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    private fun showUpdateDialog(update: UpdateCheckResult.UpdateAvailable) {
+        if (isFinishing || isDestroyed) return
+        val resolvedCode = getResolvedLangCode()
+        val dialogBinding = DialogAppUpdateBinding.inflate(layoutInflater)
+        val dialog = Dialog(this)
+        dialog.setContentView(dialogBinding.root)
+        dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        val maxWidth = (resources.displayMetrics.widthPixels * 0.90f).toInt().coerceAtMost(dpToPx(480))
+        dialog.window?.setLayout(maxWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
+        dialog.setCancelable(true)
+
+        val currentDisplay = AppUpdateManager.formatDisplayVersion(BuildConfig.VERSION_NAME)
+        dialogBinding.updateDialogTitle.text = getLocalizedText("update_available_title", resolvedCode)
+        dialogBinding.updateDialogVersions.text = "$currentDisplay → ${update.displayVersion}"
+
+        val apkAsset = update.apkAsset
+        val sizeStr = if (apkAsset != null) AppUpdateManager.formatBytes(apkAsset.size) else ""
+        dialogBinding.updateDialogSize.text = sizeStr
+        dialogBinding.updateDialogSize.visibility = if (sizeStr.isNotBlank()) View.VISIBLE else View.GONE
+
+        val notesText = update.release.body?.trim().takeIf { !it.isNullOrEmpty() }
+            ?: getLocalizedText("update_release_notes_empty", resolvedCode)
+        dialogBinding.updateDialogNotes.text = notesText
+
+        dialogBinding.btnUpdateLater.text = getLocalizedText("update_action_later", resolvedCode)
+        dialogBinding.btnUpdateAction.text = getLocalizedText("update_action_download", resolvedCode)
+
+        var downloadedFile: File? = null
+
+        dialogBinding.btnUpdateLater.setOnClickListener {
+            updateDownloadJob?.cancel()
+            updateDownloadJob = null
+            getSharedPreferences("eporner_prefs", Context.MODE_PRIVATE).edit()
+                .putString("dismissed_update_tag", update.displayVersion)
+                .apply()
+            dialog.dismiss()
+        }
+
+        dialog.setOnCancelListener {
+            updateDownloadJob?.cancel()
+            updateDownloadJob = null
+        }
+
+        dialogBinding.btnUpdateAction.setOnClickListener {
+            val readyFile = downloadedFile
+            if (readyFile != null && readyFile.exists()) {
+                installOrRequestPermission(readyFile)
+                return@setOnClickListener
+            }
+
+            if (apkAsset == null) {
+                val htmlUrl = update.release.htmlUrl
+                if (!htmlUrl.isNullOrBlank()) {
+                    try {
+                        startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(htmlUrl)))
+                    } catch (_: Exception) {
+                        Toast.makeText(this, getLocalizedText("update_no_apk_asset", resolvedCode), Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    Toast.makeText(this, getLocalizedText("update_no_apk_asset", resolvedCode), Toast.LENGTH_SHORT).show()
+                }
+                return@setOnClickListener
+            }
+
+            dialogBinding.updateProgressContainer.visibility = View.VISIBLE
+            dialogBinding.updateProgressStatus.text = getLocalizedText("update_downloading", resolvedCode)
+            dialogBinding.updateProgressPercent.text = "0%"
+            dialogBinding.updateProgressBar.isIndeterminate = false
+            dialogBinding.updateProgressBar.progress = 0
+            dialogBinding.btnUpdateAction.isEnabled = false
+            dialogBinding.btnUpdateAction.alpha = 0.6f
+            dialogBinding.btnUpdateLater.text = getLocalizedText("update_action_cancel", resolvedCode)
+            dialog.setCancelable(false)
+
+            updateDownloadJob?.cancel()
+            updateDownloadJob = lifecycleScope.launch {
+                val downloadResult = AppUpdateManager.downloadApk(
+                    context = applicationContext,
+                    asset = apkAsset
+                ) { downloadedBytes, totalBytes, percent ->
+                    runOnUiThread {
+                        if (!dialog.isShowing) return@runOnUiThread
+                        if (percent >= 0) {
+                            dialogBinding.updateProgressBar.isIndeterminate = false
+                            dialogBinding.updateProgressBar.progress = percent
+                            dialogBinding.updateProgressPercent.text = "$percent%"
+                        } else {
+                            dialogBinding.updateProgressBar.isIndeterminate = true
+                            dialogBinding.updateProgressPercent.text = AppUpdateManager.formatBytes(downloadedBytes)
+                        }
+                        if (totalBytes > 0L) {
+                            dialogBinding.updateProgressStatus.text =
+                                "${AppUpdateManager.formatBytes(downloadedBytes)} / ${AppUpdateManager.formatBytes(totalBytes)}"
+                        }
+                    }
+                }
+
+                if (!dialog.isShowing) return@launch
+                dialog.setCancelable(true)
+                dialogBinding.btnUpdateAction.isEnabled = true
+                dialogBinding.btnUpdateAction.alpha = 1.0f
+                dialogBinding.btnUpdateLater.text = getLocalizedText("update_action_later", resolvedCode)
+
+                downloadResult.onSuccess { file ->
+                    downloadedFile = file
+                    dialogBinding.updateProgressBar.isIndeterminate = false
+                    dialogBinding.updateProgressBar.progress = 100
+                    dialogBinding.updateProgressPercent.text = "100%"
+                    dialogBinding.btnUpdateAction.text = getLocalizedText("update_action_install", resolvedCode)
+                    installOrRequestPermission(file)
+                }.onFailure { err ->
+                    if (err !is kotlinx.coroutines.CancellationException) {
+                        dialogBinding.updateProgressContainer.visibility = View.GONE
+                        Toast.makeText(
+                            this@MainActivity,
+                            getLocalizedText("update_download_failed", resolvedCode),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        }
+
+        dialog.show()
+    }
+
+    private fun installOrRequestPermission(apkFile: File) {
+        pendingInstallApkFile = apkFile
+        val resolvedCode = getResolvedLangCode()
+        if (!AppUpdateManager.canInstallPackages(this)) {
+            Toast.makeText(this, getLocalizedText("update_permission_required", resolvedCode), Toast.LENGTH_LONG).show()
+            try {
+                installPermissionLauncher.launch(AppUpdateManager.buildUnknownSourcesSettingsIntent(this))
+            } catch (e: Exception) {
+                Log.e("MainActivity", "Could not open unknown sources settings", e)
+            }
+            return
+        }
+        launchApkInstaller(apkFile)
+    }
+
+    private fun launchApkInstaller(apkFile: File) {
+        try {
+            val intent = AppUpdateManager.buildInstallApkIntent(this, apkFile)
+            startActivity(intent)
+        } catch (e: Exception) {
+            Log.e("MainActivity", "Failed to start APK installer", e)
+            Toast.makeText(this, getLocalizedText("update_download_failed", getResolvedLangCode()), Toast.LENGTH_SHORT).show()
         }
     }
 }

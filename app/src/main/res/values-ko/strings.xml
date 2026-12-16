@@ -60,4 +60,22 @@
     <string name="chip_popular">인기</string>
     <string name="chip_latest">최신</string>
     <string name="chip_top_rated">최고 평점</string>
+
+    <!-- App Updates -->
+    <string name="settings_update_header">업데이트</string>
+    <string name="settings_check_updates">업데이트 확인</string>
+    <string name="update_available_title">업데이트 가능</string>
+    <string name="update_available_badge">새 버전: %1$s</string>
+    <string name="update_up_to_date">최신 버전입니다 (%1$s)</string>
+    <string name="update_check_failed">업데이트 확인에 실패했습니다</string>
+    <string name="update_repo_not_configured">자동 업데이트는 GitHub Releases 빌드에서 지원됩니다</string>
+    <string name="update_release_notes_empty">버그 수정 및 안정성 개선.</string>
+    <string name="update_action_download">업데이트</string>
+    <string name="update_action_install">설치</string>
+    <string name="update_action_later">나중에</string>
+    <string name="update_action_cancel">취소</string>
+    <string name="update_downloading">업데이트 다운로드 중...</string>
+    <string name="update_download_failed">업데이트 다운로드에 실패했습니다</string>
+    <string name="update_permission_required">업데이트를 적용하려면 이 출처의 앱 설치를 허용해 주세요</string>
+    <string name="update_no_apk_asset">릴리스에서 APK 파일을 찾을 수 없습니다</string>
 </resources>

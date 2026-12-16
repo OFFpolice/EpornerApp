@@ -63,4 +63,22 @@
     <string name="modal_more_expand">...ще</string>
     <string name="modal_less_collapse">Згорнути</string>
     <string name="modal_related_videos">Наступні відео</string>
+
+    <!-- App Updates -->
+    <string name="settings_update_header">Оновлення</string>
+    <string name="settings_check_updates">Перевірити оновлення</string>
+    <string name="update_available_title">Доступне оновлення</string>
+    <string name="update_available_badge">Доступна %1$s</string>
+    <string name="update_up_to_date">У вас остання версія (%1$s)</string>
+    <string name="update_check_failed">Не вдалося перевірити оновлення</string>
+    <string name="update_repo_not_configured">Автооновлення працюють у збірках із GitHub Releases</string>
+    <string name="update_release_notes_empty">Виправлення помилок та покращення стабільності.</string>
+    <string name="update_action_download">Оновити</string>
+    <string name="update_action_install">Встановити</string>
+    <string name="update_action_later">Пізніше</string>
+    <string name="update_action_cancel">Скасувати</string>
+    <string name="update_downloading">Завантаження оновлення...</string>
+    <string name="update_download_failed">Не вдалося завантажити оновлення</string>
+    <string name="update_permission_required">Дозвольте встановлення додатків із цього джерела для оновлення</string>
+    <string name="update_no_apk_asset">APK-файл не знайдено в релізі</string>
 </resources>
