@@ -420,7 +420,7 @@
                     android:id="@+id/aboutInfoText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Данное приложение предоставляет удобный поиск и просмотр легального медиа контента с платформы EPORNER. Приложение поддерживает плавный полноэкранный плеер, сохранение видео в избранное, гибкую настройку тем и языков интерфейса.\n\nРазработано с акцентом на дизайн, быстродействие и конфиденциальность пользователя."
+                    android:text="@string/about_info_text"
                     android:textColor="@color/text_white"
                     android:lineSpacingMultiplier="1.2"
                     android:textSize="14sp" />
@@ -744,21 +744,20 @@
                     android:id="@+id/aboutDisclaimerHeader"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Отказ от ответственности"
+                    android:text="@string/about_disclaimer_header"
                     android:textColor="@color/brand_red"
                     android:textSize="16sp"
                     android:textStyle="bold"
-                    android:layout_marginTop="24dp"
                     android:layout_marginBottom="8dp"/>
 
                 <TextView
                     android:id="@+id/aboutDisclaimerText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Все видеоматериалы предоставлены платформой EPORNER через открытый API. Приложение не хранит, не хостит и не передает защищенные авторским правом материалы. Пользователи должны соблюдать местное законодательство относительно доступа к контенту."
+                    android:text="@string/about_disclaimer_text"
                     android:textColor="@color/text_grey"
                     android:lineSpacingMultiplier="1.2"
-                    android:textSize="12sp" />
+                    android:textSize="14sp" />
 
                 <TextView
                     android:id="@+id/settingsSectionUpdateHeader"

@@ -20,7 +20,7 @@
     <string name="tab_about">정보</string>
     <string name="tab_settings">설정</string>
     <string name="about_info_header">앱 정보</string>
-    <string name="about_info_text">이 앱은 EPORNER 플랫폼의 합법적인 미디어 콘텐츠를 쉽고 빠르게 검색하고 시청할 수 있도록 지원합니다. 전체 화면 플레이어, 즐겨찾기 저장 및 다양한 인터페이스 언어를 제공합니다.\n\n디자인, 성능 및 사용자 개인정보 보호를 중심으로 개발되었습니다.</string>
+    <string name="about_info_text">이 앱은 EPORNER 플랫폼의 합법적인 미디어 콘텐츠를 쉽고 빠르게 검색하고 시청할 수 있도록 지원합니다. 전체 화면 플레이어, 동영상 및 커버 이미지 다운로드, 즐겨찾기 저장 및 다양한 인터페이스 언어를 제공합니다.\n\n디자인, 성능 및 사용자 개인정보 보호를 중심으로 개발되었습니다.</string>
     <string name="about_disclaimer_header">면책 조항</string>
     <string name="about_disclaimer_text">모든 동영상은 공개 EPORNER API를 통해 직접 제공됩니다. 본 앱은 저작권이 있는 자료를 저장, 호스팅 또는 업로드하지 않습니다. 사용자는 콘텐츠 이용과 관련된 현지 법률을 준수해야 합니다.</string>
     <string name="about_dev_header">개발자</string>

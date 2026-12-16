@@ -20,7 +20,7 @@
     <string name="tab_about">关于</string>
     <string name="tab_settings">设置</string>
     <string name="about_info_header">关于我们</string>
-    <string name="about_info_text">本应用提供 EPORNER 平台合法媒体内容的便捷搜索与观看体验。支持全屏播放器、视频收藏以及多语言界面。\n\n专注于设计、性能与用户隐私打造。</string>
+    <string name="about_info_text">本应用提供 EPORNER 平台合法媒体内容的便捷搜索与观看体验。支持全屏播放器、下载视频和视频封面、视频收藏以及多种界面语言。\n\n专注于设计、性能与用户隐私打造。</string>
     <string name="about_disclaimer_header">免责声明</string>
     <string name="about_disclaimer_text">所有视频均通过 EPORNER 开放 API 直接提供。本应用不存储、不托管也不上传任何受版权保护的内容。用户应遵守所在地区关于内容访问的法律法规。</string>
     <string name="about_dev_header">开发者</string>

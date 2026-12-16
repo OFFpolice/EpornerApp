@@ -20,7 +20,7 @@
     <string name="tab_about">アプリについて</string>
     <string name="tab_settings">設定</string>
     <string name="about_info_header">アプリについて</string>
-    <string name="about_info_text">このアプリはEPORNERプラットフォーム上の合法的なメディアコンテンツを簡単に検索・視聴できます。フルスクリーン再生、お気に入り保存、多言語インターフェースに対応しています。\n\nデザイン、パフォーマンス、プライバシーを重視して開発されました。</string>
+    <string name="about_info_text">このアプリはEPORNERプラットフォーム上の合法的なメディアコンテンツを簡単に検索・視聴できます。フルスクリーン再生、動画およびカバー画像のダウンロード、お気に入り保存、多言語インターフェースに対応しています。\n\nデザイン、パフォーマンス、プライバシーを重視して開発されました。</string>
     <string name="about_disclaimer_header">免責事項</string>
     <string name="about_disclaimer_text">すべての動画は公開EPORNER APIを通じて直接提供されています。当アプリは著作権保護された素材を保存・ホスト・配信しません。コンテンツの視聴については各地域の法令を遵守してください。</string>
     <string name="about_dev_header">開発者</string>
