@@ -2825,13 +2825,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupAboutLinksClickListeners() {
         val links = mapOf(
-            binding.btnAboutDevTelegram to "https://t.me/OFFpolice",
             binding.btnAboutDevChannel to "https://t.me/BroadcastOFF",
             binding.btnAboutDevX to "https://x.com/OFFpolice2077",
             binding.btnAboutDevInstagram to "https://www.instagram.com/offpolice2077",
             binding.btnAboutAdBot to "https://t.me/soso?start=a_1741564693",
             binding.btnAboutAdChat1 to "https://t.me/ChineseSearchChat",
-            binding.btnAboutAdChat2 to "https://t.me/ChineSearch",
             binding.btnAboutApi to "https://www.eporner.com/api/v2/"
         )
 
